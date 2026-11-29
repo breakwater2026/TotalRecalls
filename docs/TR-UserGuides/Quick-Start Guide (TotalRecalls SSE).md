@@ -13,6 +13,16 @@ When you use ChatGPT, Claude, Perplexity, or other AI assistants, your work quic
 
 Nothing is uploaded to the cloud. Your data stays entirely in your hands.
 
+**In plain English.** If the vocabulary below is unfamiliar, this is the whole idea in five lines:
+
+| Term you will see | What it means here | Picture it as |
+| --- | --- | --- |
+| Local library / index | Your saved chats and the map the app builds over them | A filing cabinet on your own desk, only you hold the key |
+| Vector search | Matching on meaning rather than exact words | A librarian who files by subject, not just alphabet |
+| RAG / SQL RAG | The app reads your own archive to answer, instead of guessing | An open-book exam, with your chats as the book |
+| Consensus Auditor | Compares what different AIs said about the same kind of question | Getting a second and third opinion |
+| PII scrubber | Blanks secrets before an export or a shared archive | A black marker run over the sensitive lines |
+
 ---
 
 ## 2. Before You Begin
@@ -65,7 +75,7 @@ Smart Search Engine does not guess where your chats live — you point it at the
 
 ---
 
-## 4. Three Ways to Search Your Chats
+## 4. Four Ways to Search Your Chats
 
 ### 1. By Meaning (Semantic Search)
 You don’t need to remember the exact keywords you used. Ask natural questions like:  
@@ -78,6 +88,12 @@ Use this when you remember a specific term, code snippet, model name, error code
 
 ### 3. Hybrid Search (Best Overall)
 Blends meaning and exact keywords together so you get both conceptual accuracy and exact match precision.
+
+### 4. By the Numbers, and Where Your AIs Disagree
+Two more tabs answer questions the three search modes cannot:
+
+* **SQL RAG** — counts and dates, not conversation text. *"How many Claude conversations did I have in October?"*, token totals per provider, the largest chats in the archive. It writes read-only SQL over your index; you never need a spreadsheet, and nothing leaves the machine.
+* **Consensus Auditor** — shows how different models answered the same kind of question and where they actually split, with a link back to the conversation each stance came from. The topics it covers are a curated set that ships with the build, so treat it as a worked comparison you can check against your own transcripts rather than a live verdict on your archive.
 
 ---
 
