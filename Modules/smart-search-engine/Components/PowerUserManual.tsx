@@ -30,7 +30,7 @@ import { TEST_DEFINITIONS } from '../services/testRunner';
 // The manual ships inside the bundle as text (esbuild `--loader:.md=text`), the
 // same single source that is rendered to the PDF in the ZIP. Editing the .md is
 // the only way to change this page — there is no second copy of the prose here.
-import MANUAL_MARKDOWN from '../../../docs/TOTALRECALLS_POWER_USER_MANUAL.md';
+import MANUAL_MARKDOWN from '../../../docs/TR-UserGuides/Power User Guide (TotalRecalls SSE).md';
 
 interface PowerUserManualProps {
   conversations: ChatConversation[];

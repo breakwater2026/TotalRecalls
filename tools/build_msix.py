@@ -122,7 +122,7 @@ def main() -> int:
         # a Pro-only purchase never receives the SSE ZIP, so without this the paid
         # entry tier ships with no guide at all. The Upgrade panel links here
         # through bridge.openProGuide (which prefers this packaged copy).
-        guide = REPO / "docs" / "Pro Quick-Start (TotalRecalls).pdf"
+        guide = REPO / "docs" / "TR-UserGuides" / "Pro Quick-Start (TotalRecalls).pdf"
         if guide.is_file():
             (staging / "Guides").mkdir(exist_ok=True)
             shutil.copy2(guide, staging / "Guides" / "TotalRecalls-Pro-Quick-Start.pdf")

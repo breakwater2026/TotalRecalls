@@ -11,15 +11,19 @@
  * described the app before library connection and the licence gate existed.
  * One source per manual.
  */
-import USER_GUIDE_MARKDOWN from '../../../docs/TOTALRECALLS_SSE_QUICK_START_GUIDE.md';
-import POWER_USER_MANUAL_MARKDOWN from '../../../docs/TOTALRECALLS_POWER_USER_MANUAL.md';
+import USER_GUIDE_MARKDOWN from '../../../docs/TR-UserGuides/Quick-Start Guide (TotalRecalls SSE).md';
+import POWER_USER_MANUAL_MARKDOWN from '../../../docs/TR-UserGuides/Power User Guide (TotalRecalls SSE).md';
 
 /** 'user' is the everyday guide; 'power' is the technical manual. */
 export type ManualKind = 'user' | 'power';
 
 export const downloadManualMarkdown = (kind: ManualKind = 'power'): void => {
   const content = kind === 'user' ? USER_GUIDE_MARKDOWN : POWER_USER_MANUAL_MARKDOWN;
-  const filename = kind === 'user' ? 'TOTALRECALLS_USER_GUIDE.md' : 'TOTALRECALLS_POWER_USER_MANUAL.md';
+  // Downloads keep the guide's own name, so a saved copy matches what is in
+  // docs/TR-UserGuides and in the ZIP.
+  const filename = kind === 'user'
+    ? 'Quick-Start Guide (TotalRecalls SSE).md'
+    : 'Power User Guide (TotalRecalls SSE).md';
   
   const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
   const url = URL.createObjectURL(blob);

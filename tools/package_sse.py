@@ -73,22 +73,21 @@ def main():
         if os.path.exists(readme_pdf):
             z.write(readme_pdf, f"{ROOT_PREFIX}/README.pdf")
         
-        # User Guides strictly in User Guides/ subfolder (.pdf and .md only, zero .docx).
-        # The Pro quick-start rides here too: bundle buyers are SSE buyers, and the
-        # Downloader half of what they paid for is covered only by that guide.
-        guides = [
-            ("Quick-Start Guide (TotalRecalls SSE).pdf", "Quick-Start Guide (TotalRecalls SSE).pdf"),
-            ("TOTALRECALLS_SSE_QUICK_START_GUIDE.md", "Quick-Start Guide (TotalRecalls SSE).md"),
-            ("Power User Guide (TotalRecalls SSE).pdf", "Power User Guide (TotalRecalls SSE).pdf"),
-            ("TOTALRECALLS_POWER_USER_MANUAL.md", "Power User Guide (TotalRecalls SSE).md"),
-            ("Pro Quick-Start (TotalRecalls).pdf", "Pro Quick-Start (TotalRecalls).pdf"),
-            ("TOTALRECALLS_PRO_QUICK_START.md", "Pro Quick-Start (TotalRecalls).md"),
+        # User Guides strictly in User Guides/ subfolder (.pdf + .md, zero .docx).
+        # Same stem per guide, taken from docs/TR-UserGuides — that folder is the
+        # single home for all three formats, so nothing here can point at a file
+        # that only exists in someone's head.
+        guide_dir = os.path.join(DOCS_DIR, "TR-UserGuides")
+        stems = [
+            "Quick-Start Guide (TotalRecalls SSE)",
+            "Power User Guide (TotalRecalls SSE)",
+            "Pro Quick-Start (TotalRecalls)",
         ]
-        
-        for src_name, dest_name in guides:
-            src_file = os.path.join(DOCS_DIR, src_name)
-            if os.path.exists(src_file):
-                z.write(src_file, f"{ROOT_PREFIX}/User Guides/{dest_name}")
+        for stem in stems:
+            for ext in (".pdf", ".md"):
+                src_file = os.path.join(guide_dir, stem + ext)
+                if os.path.exists(src_file):
+                    z.write(src_file, f"{ROOT_PREFIX}/User Guides/{stem}{ext}")
 
     data = open(OUT_ZIP, "rb").read()
     sha = hashlib.sha256(data).hexdigest()

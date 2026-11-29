@@ -27,8 +27,8 @@ REPO = Path(__file__).resolve().parents[1]
 SRC = str(REPO / "site" / "src")
 DIST = str(REPO / "site" / "dist")
 DOC_FILES = [
-    str(REPO / "docs" / "TOTALRECALLS_POWER_USER_MANUAL.md"),
-    str(REPO / "docs" / "TOTALRECALLS_SSE_QUICK_START_GUIDE.md"),
+    str(REPO / "docs" / "TR-UserGuides" / "Power User Guide (TotalRecalls SSE).md"),
+    str(REPO / "docs" / "TR-UserGuides" / "Quick-Start Guide (TotalRecalls SSE).md"),
 ]
 PUBLIC_DOWNLOADS = str(REPO / "site" / "public" / "downloads")
 WORKER = str(REPO / "paddle-fulfillment-worker" / "src" / "worker.js")

@@ -175,12 +175,19 @@ def md_to_docx(md_path, docx_path, title_main):
     print(f"Generated {docx_path} ({os.path.getsize(docx_path):,} bytes)")
 
 def main():
-    qs_md = os.path.join(DOCS_DIR, "TOTALRECALLS_SSE_QUICK_START_GUIDE.md")
-    qs_docx = os.path.join(DOCS_DIR, "TOTALRECALLS_SSE_QUICK_START_GUIDE.docx")
+    """Legacy standalone DOCX builder.
+
+    The supported path is ``tools/build_guide_pdf.py``, which emits PDF *and*
+    DOCX from ``docs/TR-UserGuides`` in one pass. This tool is kept for the
+    hand-tuned styling it applies and reads the same folder.
+    """
+    guide_dir = os.path.join(DOCS_DIR, "TR-UserGuides")
+    qs_md = os.path.join(guide_dir, "Quick-Start Guide (TotalRecalls SSE).md")
+    qs_docx = os.path.join(guide_dir, "Quick-Start Guide (TotalRecalls SSE).docx")
     md_to_docx(qs_md, qs_docx, "TotalRecalls Smart Search Engine (SSE) — Quick-Start Guide")
-    
-    pu_md = os.path.join(DOCS_DIR, "TOTALRECALLS_POWER_USER_MANUAL.md")
-    pu_docx = os.path.join(DOCS_DIR, "TOTALRECALLS_POWER_USER_MANUAL.docx")
+
+    pu_md = os.path.join(guide_dir, "Power User Guide (TotalRecalls SSE).md")
+    pu_docx = os.path.join(guide_dir, "Power User Guide (TotalRecalls SSE).docx")
     md_to_docx(pu_md, pu_docx, "TOTALRECALLS POWER USER MANUAL")
 
 if __name__ == "__main__":

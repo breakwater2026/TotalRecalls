@@ -3,7 +3,7 @@ import PageLayout from "../../layouts/PageLayout.astro";
 import { marked } from "marked";
 // Single source: the same .md that becomes the PDF in the MSIX and the in-app
 // copy. Nothing is retyped here.
-import guideMarkdown from "../../../../docs/TOTALRECALLS_PRO_QUICK_START.md?raw";
+import guideMarkdown from "../../../../docs/TR-UserGuides/Pro Quick-Start (TotalRecalls).md?raw";
 
 const html = marked.parse(guideMarkdown as string, { async: false }) as string;
 ---

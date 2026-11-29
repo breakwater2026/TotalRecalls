@@ -7,7 +7,17 @@ import markdown
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS_DIR = os.path.join(REPO_ROOT, "docs")
+# Every user-facing guide lives here in all three formats, one stem per guide.
+GUIDE_DIR = os.path.join(DOCS_DIR, "TR-UserGuides")
 SSE_DIR = os.path.join(REPO_ROOT, "Modules", "smart-search-engine")
+
+# (filename stem, PDF/DOCX subtitle). The .md is the source of truth; the PDF and
+# DOCX beside it are generated. Adding a guide means adding a stem here.
+GUIDES = [
+    ("Quick-Start Guide (TotalRecalls SSE)", "Quick-Start Guide"),
+    ("Power User Guide (TotalRecalls SSE)", "Power User Manual"),
+    ("Pro Quick-Start (TotalRecalls)", "Quick-Start Guide"),
+]
 EDGE_PATH = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 CSS = """
@@ -186,21 +196,12 @@ def render_md_to_docx(md_path: str, docx_path: str) -> None:
 
 def main():
     print("Generating PDF documentation...")
-    render_md_to_pdf(
-        os.path.join(DOCS_DIR, "TOTALRECALLS_SSE_QUICK_START_GUIDE.md"),
-        os.path.join(DOCS_DIR, "Quick-Start Guide (TotalRecalls SSE).pdf"),
-        subtitle="Quick-Start Guide"
-    )
-    render_md_to_pdf(
-        os.path.join(DOCS_DIR, "TOTALRECALLS_POWER_USER_MANUAL.md"),
-        os.path.join(DOCS_DIR, "Power User Guide (TotalRecalls SSE).pdf"),
-        subtitle="Power User Manual"
-    )
-    render_md_to_pdf(
-        os.path.join(DOCS_DIR, "TOTALRECALLS_PRO_QUICK_START.md"),
-        os.path.join(DOCS_DIR, "Pro Quick-Start (TotalRecalls).pdf"),
-        subtitle="Quick-Start Guide"
-    )
+    for stem, subtitle in GUIDES:
+        render_md_to_pdf(
+            os.path.join(GUIDE_DIR, stem + ".md"),
+            os.path.join(GUIDE_DIR, stem + ".pdf"),
+            subtitle=subtitle
+        )
     render_md_to_pdf(
         os.path.join(SSE_DIR, "README-SSE.md"),
         os.path.join(SSE_DIR, "README.pdf"),
@@ -208,22 +209,16 @@ def main():
     )
 
     print("Generating Word (.docx) documentation...")
-    render_md_to_docx(
-        os.path.join(DOCS_DIR, "TOTALRECALLS_SSE_QUICK_START_GUIDE.md"),
-        os.path.join(DOCS_DIR, "Quick-Start Guide (TotalRecalls SSE).docx"),
-    )
-    render_md_to_docx(
-        os.path.join(DOCS_DIR, "TOTALRECALLS_POWER_USER_MANUAL.md"),
-        os.path.join(DOCS_DIR, "Power User Guide (TotalRecalls SSE).docx"),
-    )
-    render_md_to_docx(
-        os.path.join(DOCS_DIR, "TOTALRECALLS_PRO_QUICK_START.md"),
-        os.path.join(DOCS_DIR, "Pro Quick-Start (TotalRecalls).docx"),
-    )
+    for stem, _subtitle in GUIDES:
+        render_md_to_docx(
+            os.path.join(GUIDE_DIR, stem + ".md"),
+            os.path.join(GUIDE_DIR, stem + ".docx"),
+        )
     render_md_to_docx(
         os.path.join(SSE_DIR, "README-SSE.md"),
         os.path.join(SSE_DIR, "README.docx"),
     )
+
 
 if __name__ == "__main__":
     main()
