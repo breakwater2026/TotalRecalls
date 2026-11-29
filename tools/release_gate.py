@@ -12,6 +12,7 @@ Checks:
 from __future__ import annotations
 
 import hashlib
+import json
 import io
 import os
 import subprocess
@@ -21,6 +22,17 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOOT = r"C:/Users/break/demo-shoot/renders"
+
+# Frozen video objects: the bucket carries an R2 bucket-lock rule
+# (website-videos-immutable, prefix TR_website_, indefinite). These ETags prove the
+# bytes served are still the locked ones — a replacement would change the ETag.
+LOCKED_PATH = os.path.join(ROOT, "tools", "locked_videos.json")
+LOCKED: dict = {}
+try:
+    with open(LOCKED_PATH, encoding="utf-8") as _fh:
+        LOCKED = json.load(_fh)
+except (FileNotFoundError, json.JSONDecodeError):
+    pass
 
 
 def _build_python() -> str:
@@ -125,7 +137,11 @@ def main() -> int:
                 headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=30) as resp:
                 served = int(resp.headers.get("Content-Length", "0"))
+                etag = (resp.headers.get("ETag") or "").strip('"')
             ok(f"{prov}: R2 bytes", served == want_bytes, f"{served} vs {want_bytes}")
+            want_etag = LOCKED.get(key, {}).get("etag")
+            if want_etag:
+                ok(f"{prov}: R2 etag unchanged", etag == want_etag, f"{etag[:12]} vs {want_etag[:12]}")
         except Exception as e:
             ok(f"{prov}: R2 reachable", False, f"{type(e).__name__}")
 

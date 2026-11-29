@@ -1,0 +1,50 @@
+{
+  "TR_website_chatgpt.mp4": {
+    "bytes": 49548676,
+    "etag": "d1fbc7751fb2801b81ffa5365f8ff567",
+    "last_modified": "Wed, 25 Nov 2026 16:53:58 GMT",
+    "status": "200"
+  },
+  "TR_website_claude.mp4": {
+    "bytes": 50178508,
+    "etag": "8f94c468fc88a7d542897e9efe067d67",
+    "last_modified": "Wed, 25 Nov 2026 16:54:04 GMT",
+    "status": "200"
+  },
+  "TR_website_perplexity.mp4": {
+    "bytes": 46433339,
+    "etag": "5d0c5cb4ead7a6e6c171e4f6a8063b28",
+    "last_modified": "Wed, 25 Nov 2026 16:54:10 GMT",
+    "status": "200"
+  },
+  "TR_website_deepseek.mp4": {
+    "bytes": 29206402,
+    "etag": "cc5e8d91c0e339f565c2091ac1a5a012",
+    "last_modified": "Wed, 25 Nov 2026 16:54:15 GMT",
+    "status": "200"
+  },
+  "TR_website_gemini.mp4": {
+    "bytes": 30689395,
+    "etag": "567a1a7002b3710361492449ae1afa6d",
+    "last_modified": "Wed, 25 Nov 2026 16:54:20 GMT",
+    "status": "200"
+  },
+  "TR_website_mistral.mp4": {
+    "bytes": 29045623,
+    "etag": "e0e7abf3403892a817a7d0367abb5d0f",
+    "last_modified": "Wed, 25 Nov 2026 16:54:27 GMT",
+    "status": "200"
+  },
+  "TR_website_grok.mp4": {
+    "bytes": 36681712,
+    "etag": "1b3c18e6f9b02bfaad5964721a6ce0af",
+    "last_modified": "Wed, 25 Nov 2026 16:54:33 GMT",
+    "status": "200"
+  },
+  "TR_website_qwen.mp4": {
+    "bytes": 36166587,
+    "etag": "d83d527734b03e70ea0d7696f2fb922c",
+    "last_modified": "Wed, 25 Nov 2026 16:53:39 GMT",
+    "status": "200"
+  }
+}
