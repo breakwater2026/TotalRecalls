@@ -1,36 +1,36 @@
 import React from 'react';
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  Tooltip, 
-  ResponsiveContainer, 
-  PieChart, 
-  Pie, 
-  Cell 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell
 } from 'recharts';
-import { 
-  Sparkles, 
-  Search, 
-  Terminal, 
-  HardDrive, 
-  ShieldCheck, 
-  ArrowRight, 
-  Database,
+import {
+  Sparkles,
+  ShieldCheck,
+  ArrowRight,
   Cpu,
   MessageSquare,
   CheckCircle2,
-  GitCompare,
   Lock,
-  Network,
-  Video,
   Clock,
-  FileCheck
+  FileCheck,
+  Download
 } from 'lucide-react';
+import ReactMarkdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { ChatConversation, ChunkEmbedding, AIProvider } from '../types';
 import { AppTabType } from './Navbar';
 import { TEST_DEFINITIONS } from '../services/testRunner';
+// The manual ships inside the bundle as text (esbuild `--loader:.md=text`), the
+// same single source that is rendered to the PDF in the ZIP. Editing the .md is
+// the only way to change this page — there is no second copy of the prose here.
+import MANUAL_MARKDOWN from '../../../docs/TOTALRECALLS_POWER_USER_MANUAL.md';
 
 interface PowerUserManualProps {
   conversations: ChatConversation[];
@@ -42,6 +42,29 @@ interface PowerUserManualProps {
   onAddNewChat?: () => void;
 }
 
+const COLORS = ['#c88a2b', '#5e8a68', '#7a8fa6', '#d69a3d', '#c8664a', '#b5aea3'];
+
+/** Anchor slug for a heading, matching the ids rendered on the h2 elements. */
+const slugify = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .slice(0, 60);
+
+/** Section list for the on-page contents strip, read from the document itself. */
+const MANUAL_SECTIONS: string[] = (MANUAL_MARKDOWN as string)
+  .split('\n')
+  .filter((line: string) => /^## /.test(line) && !/^### /.test(line))
+  .map((line: string) => line.replace(/^##\s+/, '').trim())
+  .slice(1); // the first h2 is the document subtitle, already shown as the page title
+
+/**
+ * The manual is a long engineering document, so the page opens with a short
+ * summary of *this* install and then renders the document itself. Anything in
+ * the summary is a number or a shortcut; the prose lives in the .md only.
+ */
 export const PowerUserManual: React.FC<PowerUserManualProps> = ({
   conversations = [],
   chunks = [],
@@ -61,7 +84,6 @@ export const PowerUserManual: React.FC<PowerUserManualProps> = ({
     else if (onSelectConversation) onSelectConversation(id);
   };
 
-  // Compute chart aggregates
   const providerStats = conversations.reduce((acc, conv) => {
     acc[conv.provider] = (acc[conv.provider] || 0) + conv.totalTokens;
     return acc;
@@ -69,7 +91,7 @@ export const PowerUserManual: React.FC<PowerUserManualProps> = ({
 
   const barData = Object.entries(providerStats).map(([provider, tokens]) => ({
     name: provider,
-    tokens: tokens
+    tokens
   }));
 
   const pieData = Object.entries(
@@ -79,264 +101,244 @@ export const PowerUserManual: React.FC<PowerUserManualProps> = ({
     }, {} as Record<string, number>)
   ).map(([name, value]) => ({ name, value }));
 
-  const COLORS = ['#c88a2b', '#5e8a68', '#7a8fa6', '#d69a3d', '#c8664a', '#b5aea3'];
+  const providerCount = Object.keys(providerStats).length;
+  const totalTokens = conversations.reduce((acc, c) => acc + c.totalTokens, 0);
+
+  // Renderers for the document. Tailwind has no typography plugin in this app,
+  // so every element is styled explicitly rather than relying on `prose`.
+  const markdownComponents: Components = {
+    h1: ({ children }) => (
+      <h1 className="text-2xl sm:text-3xl font-black text-[var(--tr-text)] mt-8 mb-3 first:mt-0">
+        {children}
+      </h1>
+    ),
+    h2: ({ children }) => {
+      const text = React.Children.toArray(children)
+        .map((child) => (typeof child === 'string' ? child : ''))
+        .join(' ');
+      return (
+        <h2
+          id={slugify(text)}
+          className="text-xl font-bold text-[var(--tr-text)] mt-8 mb-3 pb-2 border-b border-[var(--tr-border)] scroll-mt-4"
+        >
+          {children}
+        </h2>
+      );
+    },
+    h3: ({ children }) => (
+      <h3 className="text-base font-bold text-[var(--tr-text)] mt-6 mb-2">{children}</h3>
+    ),
+    p: ({ children }) => (
+      <p className="text-sm text-[var(--tr-muted)] leading-relaxed my-3">{children}</p>
+    ),
+    ul: ({ children }) => (
+      <ul className="list-disc pl-6 my-3 space-y-1.5 text-sm text-[var(--tr-muted)]">{children}</ul>
+    ),
+    ol: ({ children }) => (
+      <ol className="list-decimal pl-6 my-3 space-y-1.5 text-sm text-[var(--tr-muted)]">{children}</ol>
+    ),
+    li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+    strong: ({ children }) => <strong className="font-semibold text-[var(--tr-text)]">{children}</strong>,
+    a: ({ children, href }) => (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-[var(--tr-accent)] underline underline-offset-2"
+      >
+        {children}
+      </a>
+    ),
+    hr: () => <hr className="border-[var(--tr-border)] my-8" />,
+    blockquote: ({ children }) => (
+      <blockquote className="border-l-2 border-[var(--tr-accent)]/60 pl-4 my-4 text-sm text-[var(--tr-muted)] italic">
+        {children}
+      </blockquote>
+    ),
+    code: ({ children }) => (
+      <code className="px-1.5 py-0.5 rounded bg-[var(--tr-bg)] border border-[var(--tr-border)] font-mono text-[12px] text-[var(--tr-accent)] break-all">
+        {children}
+      </code>
+    ),
+    pre: ({ children }) => (
+      <pre className="overflow-x-auto my-4 p-4 rounded-xl bg-[var(--tr-bg)] border border-[var(--tr-border)] font-mono text-[12px] leading-relaxed text-[var(--tr-text)]">
+        {children}
+      </pre>
+    ),
+    table: ({ children }) => (
+      <div className="overflow-x-auto my-4">
+        <table className="w-full text-xs border-collapse">{children}</table>
+      </div>
+    ),
+    th: ({ children }) => (
+      <th className="text-left font-semibold text-[var(--tr-text)] border border-[var(--tr-border)] bg-[var(--tr-bg)] px-3 py-2">
+        {children}
+      </th>
+    ),
+    td: ({ children }) => (
+      <td className="border border-[var(--tr-border)] px-3 py-2 align-top text-[var(--tr-muted)]">
+        {children}
+      </td>
+    )
+  };
 
   return (
-    <div className="space-y-8">
-      {/* Hero Product Banner with TotalRecalls brand accent */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[var(--tr-panel)] via-[var(--tr-panel2)] to-[var(--tr-bg)] border border-[var(--tr-accent)]/30 p-8 shadow-2xl">
-        <div className="relative z-10 max-w-3xl space-y-4">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[var(--tr-accent)]/15 border border-[var(--tr-accent)]/40 text-[var(--tr-accent)] text-xs font-semibold">
-            <span className="w-2 h-2 rounded-full bg-[var(--tr-accent)] animate-ping"></span>
-            <span>TotalRecalls Smart Search Engine: Complete Local Chat Intelligence</span>
+    <div className="space-y-6">
+      {/* Summary of this install */}
+      <div className="rounded-3xl border border-[var(--tr-border)] bg-[var(--tr-panel)] p-6 shadow-lg space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-black text-[var(--tr-text)] tracking-tight">
+              Power User Guide
+            </h1>
+            <p className="text-xs text-[var(--tr-muted)] mt-1">
+              Engineering reference for this install &middot; totalrecalls.app
+            </p>
           </div>
-
-          <h1 className="text-3xl sm:text-5xl font-black text-[var(--tr-text)] tracking-tight leading-tight">
-            Universal AI Chat Downloader <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--tr-accent)] via-[var(--tr-accent2)] to-[var(--tr-paper)]">
-              + TotalRecalls Smart Search Engine
-            </span>
-          </h1>
-
-          <p className="text-[var(--tr-muted)] text-sm sm:text-base leading-relaxed">
-            TotalRecalls (<a href="https://totalrecalls.app" target="_blank" rel="noopener noreferrer" className="text-[var(--tr-accent)] font-semibold underline underline-offset-2">totalrecalls.app</a>) combines continuous local chat downloads with the new <strong>Smart Search Engine</strong>—featuring local vector retrieval, multi-model consensus auditing, automated knowledge graphs, PII scrubbing, downside protection backup scheduling, and regression code integrity tests.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={() => navigateTo('searchChat')}
-              className="inline-flex items-center space-x-2 bg-gradient-to-r from-[var(--tr-accent)] to-[var(--tr-accent2)] hover:from-[var(--tr-accent)] hover:to-[var(--tr-accent2)] text-[var(--tr-text)] font-bold px-6 py-3 rounded-xl shadow-lg shadow transition-all text-sm"
+              className="inline-flex items-center space-x-2 bg-[var(--tr-accent)] text-[var(--tr-text)] font-bold px-4 py-2 rounded-xl text-xs"
             >
-              <Sparkles className="w-4 h-4 text-[var(--tr-text)]" />
-              <span>Launch Unified Search Chat</span>
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Search chat</span>
             </button>
-
             <button
               onClick={() => navigateTo('backup')}
-              className="inline-flex items-center space-x-2 bg-[var(--tr-bg)] hover:bg-[var(--tr-panel)] text-[var(--tr-good)] border border-[var(--tr-good)]/40 font-semibold px-5 py-3 rounded-xl text-sm transition-colors"
+              className="inline-flex items-center space-x-2 border border-[var(--tr-good)]/40 text-[var(--tr-good)] font-semibold px-4 py-2 rounded-xl text-xs"
             >
-              <Clock className="w-4 h-4 text-[var(--tr-good)]" />
-              <span>Downside Backup Vault</span>
+              <Clock className="w-3.5 h-3.5" />
+              <span>Backup vault</span>
             </button>
-
             <button
               onClick={() => navigateTo('integrityTests')}
-              className="inline-flex items-center space-x-2 bg-[var(--tr-bg)] hover:bg-[var(--tr-panel)] text-[var(--tr-accent)] border border-[var(--tr-accent)]/40 font-semibold px-5 py-3 rounded-xl text-sm transition-colors"
+              className="inline-flex items-center space-x-2 border border-[var(--tr-accent)]/40 text-[var(--tr-accent)] font-semibold px-4 py-2 rounded-xl text-xs"
             >
-              <FileCheck className="w-4 h-4 text-[var(--tr-accent)]" />
-              <span>Run Code Integrity Suite</span>
+              <FileCheck className="w-3.5 h-3.5" />
+              <span>Integrity suite</span>
             </button>
-
-            {onAddNewChat && (
-              <button
-                onClick={onAddNewChat}
-                className="inline-flex items-center space-x-2 bg-[var(--tr-bg)] hover:bg-[var(--tr-panel)] text-[var(--tr-muted)] border border-[var(--tr-border)] font-semibold px-4 py-3 rounded-xl text-sm transition-colors"
-              >
-                <span>+ Simulate Chat Sync</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Ambient background glow */}
-        <div className="absolute right-0 top-0 -mr-20 -mt-20 w-96 h-96 bg-[var(--tr-accent)]/10 rounded-full blur-3xl pointer-events-none"></div>
-      </div>
-
-      {/* Downside Protection & Security Highlights */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div 
-          onClick={() => navigateTo('backup')}
-          className="p-5 rounded-2xl bg-gradient-to-br from-[var(--tr-panel)] to-[var(--tr-bg)] border border-[var(--tr-good)]/30 hover:border-[var(--tr-good)]/60 transition-all cursor-pointer shadow-lg group"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-xl bg-[var(--tr-good)]/20 flex items-center justify-center text-[var(--tr-good)]">
-                <Clock className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-[var(--tr-text)] text-sm group-hover:text-[var(--tr-good)] transition-colors">
-                  Downside Protection & Backup Scheduler
-                </h3>
-                <p className="text-xs text-[var(--tr-muted)]">Autonomous snapshots, SHA-256 checks & cold storage</p>
-              </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-[var(--tr-good)] group-hover:translate-x-1 transition-transform" />
-          </div>
-        </div>
-
-        <div 
-          onClick={() => navigateTo('integrityTests')}
-          className="p-5 rounded-2xl bg-gradient-to-br from-[var(--tr-panel)] to-[var(--tr-bg)] border border-[var(--tr-accent)]/30 hover:border-[var(--tr-accent)]/60 transition-all cursor-pointer shadow-lg group"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-xl bg-[var(--tr-accent)]/20 flex items-center justify-center text-[var(--tr-accent)]">
-                <FileCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-[var(--tr-text)] text-sm group-hover:text-[var(--tr-accent)] transition-colors">
-                  SSE Code Integrity Test Suite
-                </h3>
-                <p className="text-xs text-[var(--tr-muted)]">{TEST_DEFINITIONS.length} component unit & regression invariant tests</p>
-              </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-[var(--tr-accent)] group-hover:translate-x-1 transition-transform" />
-          </div>
-        </div>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[var(--tr-panel)] border border-[var(--tr-border)] p-5 rounded-2xl shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--tr-muted)]">Total Conversations</span>
-            <MessageSquare className="w-4 h-4 text-[var(--tr-accent)]" />
-          </div>
-          <div className="mt-2 text-2xl font-black text-[var(--tr-text)]">{conversations.length}</div>
-          <div className="mt-1 text-xs text-[var(--tr-good)] flex items-center space-x-1">
-            <CheckCircle2 className="w-3 h-3" />
-            <span>Downloader synced locally</span>
-          </div>
-        </div>
-
-        <div className="bg-[var(--tr-panel)] border border-[var(--tr-border)] p-5 rounded-2xl shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--tr-muted)]">Vector Embeddings</span>
-            <Search className="w-4 h-4 text-[var(--tr-accent)]" />
-          </div>
-          <div className="mt-2 text-2xl font-black text-[var(--tr-text)]">{chunks.length} Chunks</div>
-          <div className="mt-1 text-xs text-[var(--tr-accent)]">
-            <span>384-dim local index</span>
-          </div>
-        </div>
-
-        <div className="bg-[var(--tr-panel)] border border-[var(--tr-border)] p-5 rounded-2xl shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--tr-muted)]">Corpus Tokens</span>
-            <Cpu className="w-4 h-4 text-amber-400" />
-          </div>
-          <div className="mt-2 text-2xl font-black text-[var(--tr-text)]">
-            {conversations.reduce((acc, c) => acc + c.totalTokens, 0).toLocaleString()}
-          </div>
-          <div className="mt-1 text-xs text-[var(--tr-muted)]">
-            <span>Across {Object.keys(providerStats).length} AI providers</span>
-          </div>
-        </div>
-
-        <div className="bg-[var(--tr-panel)] border border-[var(--tr-border)] p-5 rounded-2xl shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--tr-muted)]">Local-Only Security</span>
-            <Lock className="w-4 h-4 text-[var(--tr-good)]" />
-          </div>
-          <div className="mt-2 text-2xl font-black text-[var(--tr-good)]">Runs on your PC</div>
-          <div className="mt-1 text-xs text-[var(--tr-muted)]">
-            <span>Nothing uploaded</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Licence & prerequisites — the essentials, with a link to the full manual */}
-      <div className="rounded-2xl border border-[var(--tr-accent)]/30 bg-[var(--tr-panel)] p-6 shadow-sm space-y-3">
-        <div className="flex items-center space-x-2">
-          <ShieldCheck className="w-4 h-4 text-[var(--tr-accent)]" />
-          <h3 className="font-bold text-[var(--tr-text)] text-sm">Licence, scope & offline behaviour</h3>
-        </div>
-        <ul className="text-xs text-[var(--tr-muted)] space-y-1.5 leading-relaxed">
-          <li>Smart Search Engine is a separate add-on and needs <strong className="text-[var(--tr-text)]">Downloader Pro</strong> plus its own <code className="text-[var(--tr-accent)]">SSE-XXXXXXXX-XXXX-XXXX</code> key. A <code>PRO-…</code> key is rejected with its own message.</li>
-          <li>One key covers <strong className="text-[var(--tr-text)]">three PCs</strong>. <strong className="text-[var(--tr-text)]">Deactivate (free slot)</strong> releases a machine; it also drops that copy to Demo mode.</li>
-          <li>Activation returns a token signed by the licence server that the app verifies locally, so a licence is a signed grant rather than a flag in local storage. An activated copy keeps working offline — the server is re-checked at most hourly, and only an explicit rejection revokes it.</li>
-          <li>Unlicensed, the app stays in <strong className="text-[var(--tr-text)]">Demo mode</strong>: five bundled sample chats are searchable, importing your own Library is gated.</li>
-          <li>
-            Full manual:{" "}
             <a
               href="./User Guides/Power User Guide (TotalRecalls SSE).pdf"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[var(--tr-accent)] underline underline-offset-2"
+              className="inline-flex items-center space-x-2 border border-[var(--tr-border)] text-[var(--tr-muted)] font-semibold px-4 py-2 rounded-xl text-xs"
             >
-              the shipped PDF
-            </a>{" "}
-            — schema notes, retrieval internals, scrubbing rules and the support playbook.
-          </li>
-        </ul>
-      </div>
+              <Download className="w-3.5 h-3.5" />
+              <span>PDF</span>
+            </a>
+          </div>
+        </div>
 
-      {/* Visual Analytics Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Token Distribution by Provider */}
-        <div className="lg:col-span-8 bg-[var(--tr-panel)] border border-[var(--tr-border)] p-6 rounded-2xl shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-[var(--tr-border)] pb-3">
-            <div>
-              <h3 className="font-bold text-[var(--tr-text)] text-base">Token Distribution by AI Provider</h3>
-              <p className="text-xs text-[var(--tr-muted)]">Aggregated token volume across your local chat archives</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-2xl border border-[var(--tr-border)] bg-[var(--tr-bg)] p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-[var(--tr-muted)]">Conversations</span>
+              <MessageSquare className="w-3.5 h-3.5 text-[var(--tr-accent)]" />
             </div>
-            <button 
-              onClick={() => navigateTo('ragSQL')}
-              className="text-xs text-[var(--tr-accent)] hover:text-[var(--tr-accent)] flex items-center space-x-1"
-            >
-              <span>Query via SQL</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
+            <div className="mt-1 text-xl font-black text-[var(--tr-text)]">{conversations.length}</div>
           </div>
-
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={barData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
-                <XAxis dataKey="name" stroke="var(--tr-muted)" fontSize={11} tickLine={false} />
-                <YAxis stroke="var(--tr-muted)" fontSize={11} tickLine={false} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: 'var(--tr-bg)', borderColor: 'var(--tr-border)', borderRadius: '12px' }}
-                  labelStyle={{ color: 'var(--tr-text)' }}
-                />
-                <Bar dataKey="tokens" fill="var(--tr-accent)" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="rounded-2xl border border-[var(--tr-border)] bg-[var(--tr-bg)] p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-[var(--tr-muted)]">Vector chunks</span>
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--tr-accent)]" />
+            </div>
+            <div className="mt-1 text-xl font-black text-[var(--tr-text)]">{chunks.length}</div>
+            <div className="text-[10px] text-[var(--tr-muted)]">384-dim local index</div>
+          </div>
+          <div className="rounded-2xl border border-[var(--tr-border)] bg-[var(--tr-bg)] p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-[var(--tr-muted)]">Corpus tokens</span>
+              <Cpu className="w-3.5 h-3.5 text-[var(--tr-accent)]" />
+            </div>
+            <div className="mt-1 text-xl font-black text-[var(--tr-text)]">{totalTokens.toLocaleString()}</div>
+            <div className="text-[10px] text-[var(--tr-muted)]">across {providerCount} providers</div>
+          </div>
+          <div className="rounded-2xl border border-[var(--tr-good)]/30 bg-[var(--tr-bg)] p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-[var(--tr-muted)]">Security</span>
+              <Lock className="w-3.5 h-3.5 text-[var(--tr-good)]" />
+            </div>
+            <div className="mt-1 text-sm font-black text-[var(--tr-good)]">Local only</div>
+            <div className="text-[10px] text-[var(--tr-muted)]">nothing uploaded</div>
           </div>
         </div>
 
-        {/* Provider Share Pie */}
-        <div className="lg:col-span-4 bg-[var(--tr-panel)] border border-[var(--tr-border)] p-6 rounded-2xl shadow-sm space-y-4">
-          <div className="border-b border-[var(--tr-border)] pb-3">
-            <h3 className="font-bold text-[var(--tr-text)] text-base">Conversation Share</h3>
-            <p className="text-xs text-[var(--tr-muted)]">Provider chat distribution</p>
-          </div>
-
-          <div className="h-52 w-full flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={50}
-                  outerRadius={75}
-                  paddingAngle={4}
-                  dataKey="value"
-                >
-                  {pieData.map((_entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip 
-                  contentStyle={{ backgroundColor: 'var(--tr-bg)', borderColor: 'var(--tr-border)', borderRadius: '12px' }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-3 text-xs">
-            {pieData.map((entry, index) => (
-              <div key={entry.name} className="flex items-center space-x-1.5">
-                <span 
-                  className="w-2.5 h-2.5 rounded-full" 
-                  style={{ backgroundColor: COLORS[index % COLORS.length] }}
-                />
-                <span className="text-[var(--tr-muted)] font-medium">{entry.name}</span>
-              </div>
+        {MANUAL_SECTIONS.length > 0 && (
+          <nav aria-label="Sections" className="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] border-t border-[var(--tr-border)] pt-4">
+            <span className="text-[var(--tr-dust,#8a8378)] font-semibold uppercase tracking-wide text-[10px] self-center">
+              On this page
+            </span>
+            {MANUAL_SECTIONS.map((section: string) => (
+              <a
+                key={section}
+                href={`#${slugify(section)}`}
+                className="text-[var(--tr-muted)] hover:text-[var(--tr-accent)] underline-offset-2 hover:underline"
+              >
+                {section}
+              </a>
             ))}
+          </nav>
+        )}
+
+        <details className="rounded-2xl border border-[var(--tr-border)] bg-[var(--tr-bg)] p-4">
+          <summary className="cursor-pointer text-xs font-semibold text-[var(--tr-muted)] select-none">
+            Index at a glance — token distribution &amp; provider share
+          </summary>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-4">
+            <div className="lg:col-span-8 h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={barData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
+                  <XAxis dataKey="name" stroke="var(--tr-muted)" fontSize={11} tickLine={false} />
+                  <YAxis stroke="var(--tr-muted)" fontSize={11} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: 'var(--tr-bg)', borderColor: 'var(--tr-border)', borderRadius: '12px' }}
+                    labelStyle={{ color: 'var(--tr-text)' }}
+                  />
+                  <Bar dataKey="tokens" fill="var(--tr-accent)" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="lg:col-span-4 h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={40} outerRadius={70} paddingAngle={4} dataKey="value">
+                    {pieData.map((_entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={{ backgroundColor: 'var(--tr-bg)', borderColor: 'var(--tr-border)', borderRadius: '12px' }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
           </div>
+        </details>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-[var(--tr-muted)]">
+          <span className="inline-flex items-center space-x-1">
+            <CheckCircle2 className="w-3 h-3 text-[var(--tr-good)]" />
+            <span>{TEST_DEFINITIONS.length} integrity tests runnable offline</span>
+          </span>
+          <span>{conversations.length} conversations synced by the Downloader</span>
+          {onAddNewChat && (
+            <button onClick={onAddNewChat} className="text-[var(--tr-accent)] underline underline-offset-2">
+              + simulate chat sync
+            </button>
+          )}
+          <span className="inline-flex items-center space-x-1">
+            <ArrowRight className="w-3 h-3" />
+            <button onClick={() => handleOpenConversation('')} className="underline underline-offset-2">
+              open latest conversation
+            </button>
+          </span>
         </div>
       </div>
+
+      {/* The manual itself */}
+      <article className="rounded-3xl border border-[var(--tr-border)] bg-[var(--tr-panel)] p-6 sm:p-8 shadow-lg">
+        <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+          {MANUAL_MARKDOWN}
+        </ReactMarkdown>
+      </article>
     </div>
   );
 };
