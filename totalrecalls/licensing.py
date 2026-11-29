@@ -195,6 +195,17 @@ def _state_is_entitled(state: dict, product: str = _TOKEN_PRODUCT_PRO) -> bool:
         return False
     if str(payload.get("k") or "") != str(state.get("key") or ""):
         return False
+    # Instance binding. The Worker stamps `i` (activation id) and, from 2026-11-29,
+    # `n` (a digest of the machine identity it registered). A token lifted from
+    # another machine's license.json fails `n`; a spliced token fails `i`. Tokens
+    # minted before `n` existed still verify on `i` alone.
+    claim_instance = str(payload.get("i") or "")
+    local_instance = str(state.get("instance_id") or "")
+    if claim_instance and local_instance and claim_instance != local_instance:
+        return False
+    claim_machine = str(payload.get("n") or "")
+    if claim_machine and claim_machine != _machine_fingerprint():
+        return False
     try:
         return int(payload.get("e") or 0) >= int(time.time())
     except (TypeError, ValueError):
@@ -249,6 +260,30 @@ def _win32_query(name: str) -> str:
     return ""
 
 
+_hardware_base: str | None = None
+_hardware_base_lock = threading.Lock()
+
+
+def _hardware_base_value() -> str:
+    """The expensive half of machine identity, resolved once per process.
+
+    `_win32_query` may spawn wmic *and* fall back to PowerShell, so calling it on
+    every entitlement check would spawn a subprocess per UI paint. The salt is
+    still read per call, so the identity remains per-install.
+    """
+    global _hardware_base
+    with _hardware_base_lock:
+        if _hardware_base is None:
+            base = _win32_query("win32_computersystemproductid") if os.name == "nt" else ""
+            if not base:
+                try:
+                    base = str(uuid.getnode())
+                except Exception:
+                    base = os.environ.get("COMPUTERNAME", "unknown")
+            _hardware_base = base
+        return _hardware_base
+
+
 def machine_identity() -> str:
     """A pseudonymous, stable-per-machine identifier.
 
@@ -271,15 +306,7 @@ def machine_identity() -> str:
                 f.write(salt)
         except OSError:
             pass  # read-only home: identity is still stable via the salt
-    base = ""
-    if os.name == "nt":
-        base = _win32_query("win32_computersystemproductid")
-    if not base:
-        try:
-            base = uuid.getnode()
-        except Exception:
-            base = os.environ.get("COMPUTERNAME", "unknown")
-    digest = hashlib.sha256(f"{base}:{salt}".encode("utf-8")).digest()
+    digest = hashlib.sha256(f"{_hardware_base_value()}:{salt}".encode("utf-8")).digest()
     return "TR-" + digest[:10].hex().upper()
 
 
@@ -360,6 +387,51 @@ _last_verdict: bool | None = None
 # no token, expired token, or a forged one). Cheap enough to be invisible, slow
 # enough that a broken network never turns into a request storm.
 _UNPROVEN_RETRY_SECONDS = 300.0
+# How long an entitlement claim with no verifiable token may survive an unreachable
+# server. The promise "an offline machine keeps working" is real but must be
+# bounded: an unbounded grace is indistinguishable from "a hand-written file is
+# Pro forever", because it only takes blocking the verify host. Fourteen days
+# covers travel, outages and a bad hotel network; after that the app needs one
+# answer from the server, which is also what mints the next token.
+_OFFLINE_GRACE_SECONDS = 14 * 24 * 60 * 60
+
+
+def _machine_fingerprint() -> str:
+    """First 16 hex of SHA-256(machine_identity) — what the Worker stamps in `n`."""
+    return hashlib.sha256(machine_identity().encode("utf-8")).hexdigest()[:16]
+
+
+def _grace_verdict(state: dict) -> bool:
+    """Bounded offline grace for an entitlement claim that has no valid token.
+
+    Starts the clock on first use and persists it in the (DPAPI-protected) state
+    file. Returns False once the window is spent, which is what turns "block the
+    host" from an unlock into a two-week delay.
+    """
+    now = int(time.time())
+    try:
+        started = int(state.get("grace_started_at") or 0)
+    except (TypeError, ValueError):
+        started = 0
+    if not started or started > now:  # absent, or the clock moved backwards
+        state["grace_started_at"] = now
+        try:
+            _save_state(state)
+        except SecureStorageError:
+            pass
+        return True
+    if now - started <= _OFFLINE_GRACE_SECONDS:
+        return True
+    return False
+
+
+def _clear_grace(state: dict) -> None:
+    """A proven answer ends the grace window; do not leave a stale start date."""
+    if state.pop("grace_started_at", None) is not None:
+        try:
+            _save_state(state)
+        except SecureStorageError:
+            pass
 
 
 def _forget_verdict() -> None:
@@ -386,12 +458,17 @@ def _refresh_unproven_entitlement(state: dict) -> bool:
         try:
             resp = paddle_verifier(str(state.get("key") or ""), activate=False)
         except (OSError, ValueError):
-            _last_verdict = True
-            return True
+            # No answer is not a yes. A state with no valid token gets bounded
+            # grace, not an indefinite pass — otherwise blocking the verify host
+            # turns a hand-written file into permanent Pro.
+            _last_verdict = _grace_verdict(_load_state())
+            return _last_verdict
         # Definitive answer: it decides, token or no token. A Worker without a
         # signing key still answers `valid: true` with no token, and that must
         # keep unlocking during the rollout.
         _last_verdict = bool(resp.get("valid"))
+        if _last_verdict:
+            _clear_grace(_load_state())
         return _last_verdict
     finally:
         _refresh_lock.release()
@@ -439,7 +516,9 @@ def check_entitlement() -> bool:
         resp = paddle_verifier(str(state.get("key") or ""), activate=False)
         ok = resp.get("valid", False)
     except (OSError, ValueError):
-        ok = True  # offline / malformed response: keep the stored entitlement
+        # Offline keeps a *proven* entitlement. An unproven claim (no token) gets
+        # the bounded grace window instead of a permanent pass.
+        ok = _grace_verdict(state)
     if not ok:
         # The endpoint says the key is not valid (disabled/expired). The
         # verification endpoint is the source of truth — clear the stale
@@ -454,6 +533,7 @@ def check_entitlement() -> bool:
         # loaded above, and saving the stale dict would undo it.
         fresh = _load_state()
         fresh["last_validated_at"] = int(time.time())
+        fresh.pop("grace_started_at", None)  # a proven answer ends the grace window
         _save_state(fresh)
     except SecureStorageError:
         pass

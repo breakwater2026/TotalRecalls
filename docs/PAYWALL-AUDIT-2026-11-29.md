@@ -147,3 +147,28 @@ bucket rather than no bucket).
 Each fix needs the paired test the existing suites already model: forged state on
 the packaged build, valid token offline, tampered payload, cross-key token, 429
 keeps state, and a concurrency test for the activation cap.
+
+---
+
+## Fix status — implemented the same day
+
+| # | Change | Tests |
+| --- | --- | --- |
+| A | Offline is no longer "yes". `_refresh_unproven_entitlement` and `check_entitlement` fall back to `_grace_verdict()`, which starts a 14-day window in the state file and then returns False. The TS client does the same via `graceVerdict()`. A proven token still ignores the network entirely. | `test_forged_flag_gets_bounded_grace_while_offline`, `test_forged_flag_loses_pro_once_grace_is_spent`, `test_rate_limited_verifier_is_not_an_unlock`; node probe cases 3 and 4 |
+| B | `verifyPost` now carries `_ok`; a 429 or any non-2xx is treated as "no answer", so the licence is kept and grace applied instead of cleared. Only a 2xx `valid:false` revokes. | node probe case 1 (429 keeps state, grace set) and case 2 (200 refusal clears) |
+| C | Tokens carry an `n` claim = first 16 hex of SHA-256(machine identity). Both clients reject a mismatch, and reject a token whose `i` disagrees with `instance_id`. Old tokens without `n` still verify. `machine_identity()` now caches only the WMI probe, so the check costs no subprocess. | `test_token_for_another_machine_is_rejected`, `test_token_bound_to_this_machine_is_accepted`, `test_spliced_token_for_another_instance_is_rejected`; worker `the token carries the machine digest as n` |
+| D | Activation requires a non-empty `instance_name` (`instance_name_required`), and the cap is enforced by one conditional `INSERT … SELECT … WHERE (SELECT COUNT(*) …) < MAX` instead of count-then-insert. | worker `activation without an instance name is refused`, `a fourth distinct machine is refused…` |
+| E | A third signed copy (`free_tier_shadow.json`) lives under Roaming while the mirror stays under Local, all merged by union; unsigned legacy docs are re-signed on load. | `test_deleting_the_mirror_and_blanking_the_ledger_does_not_reset`, `test_all_copies_gone_resets`, `test_shadow_lives_outside_the_mirror_root` |
+| F | The limiter counts before inserting (40 per window, not 41), and a missing `CF-Connecting-IP` falls into an `unknown` bucket instead of bypassing the limit. | worker rate-limit tests unchanged and passing |
+
+The six issued keys in D1 (five Pro, one SSE — two at 2/3 devices) are unaffected:
+every one is `fulfilled`, activation still mints a token, and an existing machine
+keeps working because its token is already signed. A machine holding a pre-token
+state now has 14 days of offline grace and then needs one online check, which is
+also what binds it with the new `n` claim.
+
+Artifacts rebuilt with the change: SSE bundle (minified), the three guides
+(md/pdf/docx), and the SSE ZIP re-pinned on `/download/`
+(`38b50190a658f92d5d0762b9c8d70f48306775fbcfe7e2235d2cb3756fc6eca6`, 0.98 MB).
+The signed EXE/MSIX must be rebuilt before release, and the Worker must be
+deployed for the `n` claim to start appearing.

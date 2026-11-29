@@ -12,11 +12,19 @@
  */
 
 import { p256 } from '@noble/curves/p256';
+import { sha256 } from '@noble/hashes/sha256';
+import { bytesToHex } from '@noble/hashes/utils';
 
 export const LICENSE_VERIFY_ENDPOINT = 'https://totalrecalls.app/api/licenses/verify';
 const STORAGE_KEY = 'tr-sse-license';
 const MACHINE_ID_KEY = 'tr-sse-machine-id';
 const REVALIDATE_INTERVAL_SEC = 3600;
+/**
+ * How long an activation may survive an unreachable server. Bounded, because an
+ * unbounded offline grace is indistinguishable from "a forged localStorage entry
+ * is entitled forever" — blocking the endpoint is not a hard attack.
+ */
+const OFFLINE_GRACE_SECONDS = 14 * 24 * 60 * 60;
 
 /**
  * Server signature over the cached entitlement.
@@ -44,6 +52,8 @@ export interface SseLicenseState {
   last_validated_at: number;
   token?: string;
   token_expires_at?: number;
+  /** Set the first time we are asked to trust the state without a valid token. */
+  grace_started_at?: number;
 }
 
 export interface VerifyResponse {
@@ -51,6 +61,8 @@ export interface VerifyResponse {
   instance_id?: string;
   error?: string;
   token?: string;
+  /** HTTP status was 2xx. Absent on older callers; treat undefined as ok. */
+  _ok?: boolean;
 }
 
 interface TokenPayload {
@@ -58,6 +70,8 @@ interface TokenPayload {
   i?: string;
   p: string;
   e: number;
+  /** Digest of the machine identity the Worker registered (from 2026-11-29). */
+  n?: string;
 }
 
 function fromB64url(value: string): Uint8Array {
@@ -90,13 +104,23 @@ function verifyToken(token: string): TokenPayload | null {
   }
 }
 
-/** True when *state* carries a genuine, unexpired, SSE-bound token. */
+/** Digest of this machine's identity — must match the Worker's `n` claim. */
+function machineFingerprint(): string {
+  return bytesToHex(sha256(new TextEncoder().encode(machineIdentity()))).slice(0, 16);
+}
+
+/** True when *state* carries a genuine, unexpired, SSE-bound token for this machine. */
 function stateIsEntitled(state: SseLicenseState | null): boolean {
   if (!state || !state.token) return false;
   const payload = verifyToken(state.token);
   if (!payload) return false;
   if (payload.p !== 'sse') return false;
   if (payload.k !== state.key) return false;
+  // Instance binding: `i` catches a token spliced onto another activation, `n`
+  // catches a whole `tr-sse-license` blob copied from another machine. Old tokens
+  // carry no `n`, so they still verify on `i` alone.
+  if (payload.i && state.instance_id && payload.i !== state.instance_id) return false;
+  if (payload.n && payload.n !== machineFingerprint()) return false;
   return payload.e >= Math.floor(Date.now() / 1000);
 }
 
@@ -196,7 +220,26 @@ async function verifyPost(payload: Record<string, string>): Promise<VerifyRespon
     },
     body: JSON.stringify(payload),
   });
-  return (await resp.json()) as VerifyResponse;
+  let body: VerifyResponse = { valid: false };
+  try {
+    body = (await resp.json()) as VerifyResponse;
+  } catch {
+    body = { valid: false, error: 'unparseable_response' };
+  }
+  // The status has to survive: a 429 body is `{valid:false, error:'rate_limited'}`,
+  // and reading that as a refusal used to delete a paying customer's licence.
+  return { ...body, _ok: resp.ok };
+}
+
+/** Bounded grace for an activation we cannot currently prove with the server. */
+function graceVerdict(state: SseLicenseState): boolean {
+  const now = Math.floor(Date.now() / 1000);
+  const started = Number(state.grace_started_at || 0);
+  if (!started || started > now) {
+    saveSseLicenseState({ ...state, grace_started_at: now });
+    return true;
+  }
+  return now - started <= OFFLINE_GRACE_SECONDS;
 }
 
 export async function activateSseLicense(
@@ -284,6 +327,7 @@ export async function checkSseEntitlement(): Promise<boolean> {
     return true;
   }
 
+  let resp: VerifyResponse;
   try {
     const payload: Record<string, string> = {
       license_key: state.key,
@@ -292,25 +336,35 @@ export async function checkSseEntitlement(): Promise<boolean> {
     if (state.instance_id) {
       payload.instance_id = state.instance_id;
     }
-    const resp = await verifyPost(payload);
-    if (resp && resp.valid === false) {
-      clearSseLicenseState();
-      return false;
-    }
-    const next: SseLicenseState = { ...state, last_validated_at: now };
-    if (resp?.token) {
-      const fresh = verifyToken(resp.token);
-      if (fresh) {
-        next.token = resp.token;
-        next.token_expires_at = fresh.e;
-      }
-    }
-    saveSseLicenseState(next);
-    return true;
+    resp = await verifyPost(payload);
   } catch {
-    // Offline grace: never revoke an already-activated local license when offline.
-    return true;
+    // Transport failure (offline, DNS, TLS): no answer is not a yes.
+    return graceVerdict(state);
   }
+
+  // A 429 or any non-2xx is "no answer" too. This is the bug that used to delete
+  // a paying buyer's licence: the rate-limit body is {valid:false, error:'rate_limited'}.
+  if (resp._ok === false || resp.error === 'rate_limited') {
+    return graceVerdict(state);
+  }
+
+  if (resp.valid === false) {
+    // Definitive refusal for this key: the endpoint is the source of truth.
+    clearSseLicenseState();
+    return false;
+  }
+
+  const next: SseLicenseState = { ...state, last_validated_at: now };
+  delete next.grace_started_at; // a proven answer ends the grace window
+  if (resp.token) {
+    const fresh = verifyToken(resp.token);
+    if (fresh) {
+      next.token = resp.token;
+      next.token_expires_at = fresh.e;
+    }
+  }
+  saveSseLicenseState(next);
+  return true;
 }
 
 export async function deactivateSseLicense(): Promise<{ ok: boolean; message: string }> {

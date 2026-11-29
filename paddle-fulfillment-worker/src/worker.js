@@ -89,7 +89,14 @@ function signingKey(env) {
   return signingKeyPromise;
 }
 
-async function signToken(env, { key, instanceId, product }) {
+/** First 16 hex of SHA-256(value) — binds a token to one machine identity. */
+async function digest16(value) {
+  const bytes = new TextEncoder().encode(String(value || ''));
+  const buf = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
+
+async function signToken(env, { key, instanceId, product, instanceName }) {
   const signKey = await signingKey(env);
   if (!signKey) return '';
   const payload = {
@@ -98,6 +105,10 @@ async function signToken(env, { key, instanceId, product }) {
     p: product === 'sse' ? 'sse' : 'pro',
     e: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS,
   };
+  // `n` binds the token to the machine the activation was registered from, so a
+  // copied license.json / localStorage blob fails verification elsewhere. Omitted
+  // when we do not know the name (clients must accept tokens without it).
+  if (instanceName) payload.n = await digest16(instanceName);
   const encoded = b64url(new TextEncoder().encode(JSON.stringify(payload)));
   const signature = await crypto.subtle.sign(
     { name: 'ECDSA', hash: 'SHA-256' },
@@ -123,23 +134,28 @@ async function ensureRateTable(env) {
  * activation, so an error here costs the limit, not the request.
  */
 async function rateLimit(env, ip) {
-  if (!ip) return true;
+  // A missing CF-Connecting-IP used to mean "no limit at all". Bucket it instead:
+  // a shared bucket is still a limit, and Cloudflare sets the header in practice.
+  const bucket = ip || 'unknown';
   try {
     await ensureRateTable(env);
     const since = new Date(Date.now() - RATE_LIMIT_WINDOW_SECONDS * 1000).toISOString();
-    await env.DB
-      .prepare('INSERT INTO verify_rate (ip, created_at) VALUES (?, ?)')
-      .bind(ip, new Date().toISOString())
-      .run();
+    // Count first: insert-then-count let request MAX+1 through, because the request
+    // under test counted itself.
     const row = await env.DB
       .prepare('SELECT COUNT(*) AS n FROM verify_rate WHERE ip = ? AND created_at >= ?')
-      .bind(ip, since)
+      .bind(bucket, since)
       .first();
     const seen = (row && row.n) || 0;
+    if (seen >= RATE_LIMIT_MAX) return false;
+    await env.DB
+      .prepare('INSERT INTO verify_rate (ip, created_at) VALUES (?, ?)')
+      .bind(bucket, new Date().toISOString())
+      .run();
     if (Math.random() < 0.05) {
       await env.DB.prepare('DELETE FROM verify_rate WHERE created_at < ?').bind(since).run();
     }
-    return seen <= RATE_LIMIT_MAX;
+    return true;
   } catch (err) {
     console.error('rate limit unavailable:', err.message);
     return true;
@@ -823,9 +839,16 @@ async function handleVerify(request, env) {
   // Attach the proof. Signed over key + instance + product, so a token lifted
   // from someone else's machine does not validate against a different key.
   if (verdict.valid && verdict.instance_id && action !== 'deactivate') {
-    const token = await signToken(env, { key, instanceId: verdict.instance_id, product });
+    const token = await signToken(env, {
+      key,
+      instanceId: verdict.instance_id,
+      product,
+      instanceName: verdict.instance_name,
+    });
     if (token) verdict.token = token;
   }
+  // Internal bookkeeping, not part of the documented response.
+  delete verdict.instance_name;
   await logAttempt(env, { key, instanceName, instanceId, action, result: verdict, userAgent });
   return json(verdict);
 }
@@ -861,36 +884,39 @@ async function decideVerify(env, { key, instanceName, instanceId, action, produc
   // Re-validation of an already-registered machine.
   if (instanceId) {
     const inst = await env.DB
-      .prepare('SELECT id, active FROM license_instances WHERE id = ? AND license_key = ?')
+      .prepare('SELECT id, active, instance_name FROM license_instances WHERE id = ? AND license_key = ?')
       .bind(instanceId, key).first();
-    if (inst && inst.active) return { valid: true, instance_id: inst.id };
+    if (inst && inst.active) {
+      return { valid: true, instance_id: inst.id, instance_name: inst.instance_name };
+    }
     return { valid: false, instance_id: '' };
   }
 
-  // Activation: a machine that already holds a slot keeps it (idempotent), so
-  // re-entering the key on the same device never consumes another slot.
-  if (instanceName) {
-    const same = await env.DB
-      .prepare('SELECT id FROM license_instances WHERE license_key = ? AND instance_name = ? AND active = 1')
-      .bind(key, instanceName).first();
-    if (same) return { valid: true, instance_id: same.id };
+  // Activation needs a name: the cap only means something if every activation is
+  // attributable, and a blank one used to be stored silently.
+  if (!instanceName) {
+    return { valid: false, instance_id: '', error: 'instance_name_required' };
   }
 
-  const count = await env.DB
-    .prepare('SELECT COUNT(*) AS n FROM license_instances WHERE license_key = ? AND active = 1')
-    .bind(key).first();
-  const used = (count && count.n) || 0;
+  // Idempotent re-entry from the same registered machine never consumes a slot.
+  const same = await env.DB
+    .prepare('SELECT id FROM license_instances WHERE license_key = ? AND instance_name = ? AND active = 1')
+    .bind(key, instanceName).first();
+  if (same) return { valid: true, instance_id: same.id, instance_name: instanceName };
 
-  if (used >= MAX_INSTANCES) {
+  // Count and insert in ONE statement. Two concurrent activations at the limit used
+  // to both read used = MAX-1 and both insert, exceeding the cap.
+  const newId = crypto.randomUUID();
+  const inserted = await env.DB
+    .prepare(`INSERT INTO license_instances (id, license_key, instance_name, created_at, active)
+              SELECT ?, ?, ?, ?, 1
+              WHERE (SELECT COUNT(*) FROM license_instances WHERE license_key = ? AND active = 1) < ?`)
+    .bind(newId, key, instanceName, new Date().toISOString(), key, MAX_INSTANCES)
+    .run();
+  if (!inserted || !inserted.meta || !inserted.meta.changes) {
     return { valid: false, instance_id: '', error: 'activation_limit_reached' };
   }
-
-  const newId = crypto.randomUUID();
-  await env.DB
-    .prepare('INSERT INTO license_instances (id, license_key, instance_name, created_at, active) VALUES (?, ?, ?, ?, 1)')
-    .bind(newId, key, instanceName, new Date().toISOString())
-    .run();
-  return { valid: true, instance_id: newId };
+  return { valid: true, instance_id: newId, instance_name: instanceName };
 }
 
 /* ------------------------------------------------------------------ *

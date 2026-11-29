@@ -80,12 +80,27 @@ class LedgerTests(unittest.TestCase):
             json.dump(raw, f)
         self.assertEqual(self.usage().count("chatgpt"), 2)
 
-    def test_both_copies_gone_resets(self):
+    def test_all_copies_gone_resets(self):
         usage = self.usage()
         usage.record("chatgpt", ["a"])
-        os.remove(usage.path)
-        os.remove(usage.mirror_path)
+        for path in (usage.path, usage.mirror_path, usage.shadow_path):
+            os.remove(path)
         self.assertEqual(self.usage().count("chatgpt"), 0)
+
+    def test_deleting_the_mirror_and_blanking_the_ledger_does_not_reset(self):
+        # The two-step reset that beat a single mirror: remove the DPAPI copy,
+        # then write an unsigned empty ledger over the plaintext one.
+        usage = self.usage()
+        usage.record("chatgpt", ["a", "b", "c"])
+        os.remove(usage.mirror_path)
+        with open(usage.path, "w", encoding="utf-8") as f:
+            json.dump({}, f)
+        self.assertEqual(self.usage().count("chatgpt"), 3)
+
+    def test_shadow_lives_outside_the_mirror_root(self):
+        # Two copies in one folder would fall to a single recursive delete.
+        self.assertNotEqual(os.path.dirname(self.usage().shadow_path),
+                            os.path.dirname(self.usage().mirror_path))
 
     def test_legacy_unsigned_ledger_is_read_and_upgraded(self):
         with open(os.path.join(self.tmp, "free_tier_usage.json"), "w", encoding="utf-8") as f:

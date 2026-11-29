@@ -39,11 +39,11 @@ def _new_signer():
     )
 
     def mint(key: str = KEY, product: str = "pro", expires_in: int = 3600,
-             instance: str = "inst-test") -> str:
-        payload = json.dumps(
-            {"k": key, "i": instance, "p": product, "e": int(time.time()) + expires_in},
-            separators=(",", ":"),
-        ).encode("utf-8")
+             instance: str = "inst-test", machine: str | None = None) -> str:
+        claims = {"k": key, "i": instance, "p": product, "e": int(time.time()) + expires_in}
+        if machine is not None:
+            claims["n"] = machine
+        payload = json.dumps(claims, separators=(",", ":")).encode("utf-8")
         encoded = _b64url(payload)
         der = private.sign(encoded.encode("utf-8"), ec.ECDSA(hashes.SHA256()))
         r, s = decode_dss_signature(der)
@@ -365,11 +365,51 @@ class SignedEntitlementTokenTests(unittest.TestCase):
         with patch.object(licensing, "_verify_post", return_value={"valid": False}):
             self.assertFalse(licensing.is_pro())
 
-    def test_forged_flag_survives_being_offline(self):
-        # Documented promise: an unreachable server never revokes.
+    def test_forged_flag_gets_bounded_grace_while_offline(self):
+        # An unreachable server must not revoke a buyer mid-flight, but it must not
+        # hand a hand-written file an indefinite pass either: grace starts, and is
+        # recorded so the next check can see how long it has been running.
         self._forge()
         with patch.object(licensing, "_verify_post", side_effect=OSError("offline")):
             self.assertTrue(licensing.is_pro())
+        self.assertIn("grace_started_at", licensing._load_state())
+
+    def test_forged_flag_loses_pro_once_grace_is_spent(self):
+        self._forge(grace_started_at=int(time.time()) - licensing._OFFLINE_GRACE_SECONDS - 60)
+        with patch.object(licensing, "_verify_post", side_effect=OSError("offline")):
+            self.assertFalse(licensing.is_pro())
+
+    def test_rate_limited_verifier_is_not_an_unlock(self):
+        # A 429 raises HTTPError, which is an OSError. It used to be read as
+        # "server said yes"; now it earns grace at most, never a proven pass.
+        import urllib.error
+        from email.message import Message
+
+        self._forge(grace_started_at=int(time.time()) - licensing._OFFLINE_GRACE_SECONDS - 60)
+
+        def limited(*_a, **_k):
+            raise urllib.error.HTTPError("https://x/verify", 429, "Too Many Requests", Message(), None)
+
+        with patch.object(licensing, "paddle_verifier", limited):
+            self.assertFalse(licensing.is_pro())
+
+    def test_token_for_another_machine_is_rejected(self):
+        licensing._save_state({"pro": True, "key": KEY, "instance_id": "inst-test",
+                               "token": self.mint(machine="0000deadbeef0000")})
+        with patch.object(licensing, "_verify_post", return_value={"valid": False}):
+            self.assertFalse(licensing.is_pro())
+
+    def test_token_bound_to_this_machine_is_accepted(self):
+        licensing._save_state({"pro": True, "key": KEY, "instance_id": "inst-test",
+                               "token": self.mint(machine=licensing._machine_fingerprint())})
+        with patch.object(licensing, "_verify_post", side_effect=AssertionError("network used")):
+            self.assertTrue(licensing.is_pro())
+
+    def test_spliced_token_for_another_instance_is_rejected(self):
+        licensing._save_state({"pro": True, "key": KEY, "instance_id": "other-instance",
+                               "token": self.mint(instance="inst-test")})
+        with patch.object(licensing, "_verify_post", return_value={"valid": False}):
+            self.assertFalse(licensing.is_pro())
 
     def test_token_for_a_different_key_does_not_count(self):
         licensing._save_state({"pro": True, "key": KEY,
@@ -398,7 +438,9 @@ class SignedEntitlementTokenTests(unittest.TestCase):
         self.assertIsNone(licensing.verify_token(f"{head}.{forged}.{signature}"))
 
     def test_activation_stores_the_token_it_receives(self):
-        resp = {"valid": True, "instance_id": "inst-1", "token": self.mint()}
+        # The token must be bound to the instance the server reports, or the
+        # client refuses it as spliced. A real response always agrees.
+        resp = {"valid": True, "instance_id": "inst-1", "token": self.mint(instance="inst-1")}
         with patch.object(licensing, "_verify_post", return_value=resp):
             self.assertTrue(licensing.activate_license(KEY)["ok"])
         self.assertEqual(licensing._load_state().get("token"), resp["token"])
