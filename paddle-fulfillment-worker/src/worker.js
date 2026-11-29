@@ -30,6 +30,122 @@ const PADDLE_API = 'https://api.paddle.com';
 const MAX_INSTANCES = 3;
 const DEFAULT_FROM = 'TotalRecalls <licenses@totalrecalls.app>';
 
+/* ------------------------------------------------------------------ *
+ * Entitlement tokens
+ *
+ * The clients verify these offline (ECDSA P-256, public key pinned in
+ * totalrecalls/licensing.py and Services/licensing.ts), so `valid: true` in a
+ * response is not the only thing standing between a forger and Pro: the token
+ * is the proof, and only this Worker holds the private half.
+ *
+ * LICENSE_SIGNING_KEY (PEM, PKCS#8) must be set as a secret:
+ *   npx wrangler secret put LICENSE_SIGNING_KEY --config paddle-fulfillment-worker/wrangler.toml
+ * With it unset the Worker still answers, just without tokens — every client
+ * then falls back to the old "server said so" behaviour.
+ * ------------------------------------------------------------------ */
+const TOKEN_VERSION = 'v1';
+const TOKEN_TTL_SECONDS = 400 * 24 * 60 * 60;
+
+/* Verification is unauthenticated by design (the app calls it before it has any
+ * credential), so it is also the endpoint most worth strangling. 40 requests
+ * per IP per 10 minutes is ~5x what a real activation + re-check needs. */
+const RATE_LIMIT_MAX = 40;
+const RATE_LIMIT_WINDOW_SECONDS = 600;
+let rateTableReady = false;
+let signingKeyPromise = null;
+
+function b64url(bytes) {
+  let binary = '';
+  const view = new Uint8Array(bytes);
+  for (let i = 0; i < view.length; i++) binary += String.fromCharCode(view[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function pemToDer(pem) {
+  const body = String(pem).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const binary = atob(body);
+  const der = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) der[i] = binary.charCodeAt(i);
+  return der.buffer;
+}
+
+function signingKey(env) {
+  if (!env.LICENSE_SIGNING_KEY) return Promise.resolve(null);
+  if (!signingKeyPromise) {
+    signingKeyPromise = crypto.subtle
+      .importKey(
+        'pkcs8',
+        pemToDer(env.LICENSE_SIGNING_KEY),
+        { name: 'ECDSA', namedCurve: 'P-256' },
+        false,
+        ['sign'],
+      )
+      .catch((err) => {
+        console.error('LICENSE_SIGNING_KEY unusable:', err.message);
+        signingKeyPromise = null;
+        return null;
+      });
+  }
+  return signingKeyPromise;
+}
+
+async function signToken(env, { key, instanceId, product }) {
+  const signKey = await signingKey(env);
+  if (!signKey) return '';
+  const payload = {
+    k: key,
+    i: instanceId,
+    p: product === 'sse' ? 'sse' : 'pro',
+    e: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS,
+  };
+  const encoded = b64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const signature = await crypto.subtle.sign(
+    { name: 'ECDSA', hash: 'SHA-256' },
+    signKey,
+    new TextEncoder().encode(encoded),
+  );
+  return `${TOKEN_VERSION}.${encoded}.${b64url(signature)}`;
+}
+
+async function ensureRateTable(env) {
+  if (rateTableReady) return;
+  await env.DB.batch([
+    env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS verify_rate (id INTEGER PRIMARY KEY AUTOINCREMENT, ip TEXT NOT NULL, created_at TEXT NOT NULL)',
+    ),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_verify_rate_ip ON verify_rate (ip, created_at)'),
+  ]);
+  rateTableReady = true;
+}
+
+/**
+ * Sliding-window limiter. Fails OPEN: a D1 hiccup must never lock buyers out of
+ * activation, so an error here costs the limit, not the request.
+ */
+async function rateLimit(env, ip) {
+  if (!ip) return true;
+  try {
+    await ensureRateTable(env);
+    const since = new Date(Date.now() - RATE_LIMIT_WINDOW_SECONDS * 1000).toISOString();
+    await env.DB
+      .prepare('INSERT INTO verify_rate (ip, created_at) VALUES (?, ?)')
+      .bind(ip, new Date().toISOString())
+      .run();
+    const row = await env.DB
+      .prepare('SELECT COUNT(*) AS n FROM verify_rate WHERE ip = ? AND created_at >= ?')
+      .bind(ip, since)
+      .first();
+    const seen = (row && row.n) || 0;
+    if (Math.random() < 0.05) {
+      await env.DB.prepare('DELETE FROM verify_rate WHERE created_at < ?').bind(since).run();
+    }
+    return seen <= RATE_LIMIT_MAX;
+  } catch (err) {
+    console.error('rate limit unavailable:', err.message);
+    return true;
+  }
+}
+
 /**
  * Where sale notifications go. Fulfillment used to be completely silent: a sale
  * completed, a key was minted, and the only evidence lived in D1 — which the
@@ -680,6 +796,10 @@ async function adminOk(request, env) {
 
 async function handleVerify(request, env) {
   const userAgent = request.headers.get('User-Agent') || '';
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  if (!(await rateLimit(env, ip))) {
+    return json({ valid: false, instance_id: '', error: 'rate_limited' }, 429);
+  }
   let body;
   try {
     body = await request.json();
@@ -695,6 +815,12 @@ async function handleVerify(request, env) {
   const product = String(body.product || 'pro').trim().toLowerCase();
 
   const verdict = await decideVerify(env, { key, instanceName, instanceId, action, product });
+  // Attach the proof. Signed over key + instance + product, so a token lifted
+  // from someone else's machine does not validate against a different key.
+  if (verdict.valid && verdict.instance_id && action !== 'deactivate') {
+    const token = await signToken(env, { key, instanceId: verdict.instance_id, product });
+    if (token) verdict.token = token;
+  }
   await logAttempt(env, { key, instanceName, instanceId, action, result: verdict, userAgent });
   return json(verdict);
 }
@@ -765,7 +891,7 @@ async function decideVerify(env, { key, instanceName, instanceId, action, produc
 /* ------------------------------------------------------------------ *
  * Router
  * ------------------------------------------------------------------ */
-export { revokeOrder, adjustmentDecision, decideVerify, classifyOrderTier };
+export { revokeOrder, adjustmentDecision, decideVerify, classifyOrderTier, signToken, rateLimit };
 
 export default {
   async fetch(request, env, ctx) {
@@ -787,6 +913,7 @@ export default {
         secrets: {
           paddle_webhook_secret: Boolean(env.PADDLE_WEBHOOK_SECRET),
           paddle_api_key: Boolean(env.PADDLE_API_KEY),
+          license_signing_key: Boolean(env.LICENSE_SIGNING_KEY),
         },
       });
     }

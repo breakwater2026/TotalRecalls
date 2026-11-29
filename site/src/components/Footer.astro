@@ -1,6 +1,10 @@
 ---
 import releases from "../data/releases.json";
 
+// Turnstile is opt-in at build time: with no public site key nothing renders and
+// the Pages Function falls back to its honeypot-only path.
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "";
+
 const cols = [
   {
     h: "Product",
@@ -89,6 +93,9 @@ const currentYear = new Date().getFullYear();
 
         <div class="footer-signup__form-wrap">
           <form class="footer-signup__form" action="/api/subscribe" method="post" data-footer-signup novalidate>
+            {turnstileSiteKey && (
+              <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme="dark" data-size="flexible"></div>
+            )}
             <label for="footer-signup-email" class="footer-signup__label">Email address</label>
             <div class="footer-signup__row">
               <input
@@ -390,6 +397,10 @@ const currentYear = new Date().getFullYear();
   }
   </style>
 
+{turnstileSiteKey && (
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+)}
+
 <script is:inline>
   // Footer email signup: AJAX submit to /api/subscribe (Cloudflare Pages Function).
   document.querySelectorAll("form[data-footer-signup]").forEach((form) => {
@@ -410,9 +421,14 @@ const currentYear = new Date().getFullYear();
         const res = await fetch("/api/subscribe", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: value }),
+          body: JSON.stringify({
+            email: value,
+            turnstile_token:
+              (form.querySelector('[name="cf-turnstile-response"]') || {}).value || "",
+          }),
         });
         const data = await res.json().catch(() => ({}));
+        if (!(res.ok && data.ok)) window.turnstile && window.turnstile.reset();
         if (res.ok && data.ok) {
           okEl.hidden = false;
           email.value = "";

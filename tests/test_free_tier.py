@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import json
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -20,17 +21,21 @@ from totalrecalls.core.unified_export import export_via_adapter
 class LedgerTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="tr_free_")
+        self.mirror = tempfile.mkdtemp(prefix="tr_free_mirror_")
+
+    def usage(self) -> FreeTierUsage:
+        return FreeTierUsage(self.tmp, mirror_dir=self.mirror)
 
     def test_record_persists_and_counts(self):
-        usage = FreeTierUsage(self.tmp)
+        usage = self.usage()
         usage.record("chatgpt", ["a", "b"])
-        again = FreeTierUsage(self.tmp)
+        again = self.usage()
         self.assertEqual(again.count("chatgpt"), 2)
         self.assertTrue(again.is_used("ChatGPT", "a"))
         self.assertEqual(again.remaining("chatgpt", 5), 3)
 
     def test_consume_blocks_after_limit(self):
-        usage = FreeTierUsage(self.tmp)
+        usage = self.usage()
         for i in range(5):
             allowed, reason = usage.consume("chatgpt", f"c{i}", 5)
             self.assertTrue(allowed, reason)
@@ -40,16 +45,55 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(usage.count("chatgpt"), 5)
 
     def test_consume_is_idempotent(self):
-        usage = FreeTierUsage(self.tmp)
+        usage = self.usage()
         self.assertTrue(usage.consume("chatgpt", "c1", 1)[0])
         self.assertTrue(usage.consume("chatgpt", "c1", 1)[0])
         self.assertEqual(usage.count("chatgpt"), 1)
 
     def test_providers_are_independent(self):
-        usage = FreeTierUsage(self.tmp)
+        usage = self.usage()
         for i in range(5):
             usage.consume("chatgpt", f"c{i}", 5)
         self.assertTrue(usage.consume("claude", "x", 5)[0])
+
+    # -- tamper resistance -------------------------------------------
+    def test_deleting_the_ledger_does_not_reset_the_count(self):
+        usage = self.usage()
+        usage.record("chatgpt", ["a", "b"])
+        os.remove(usage.path)
+        self.assertEqual(self.usage().count("chatgpt"), 2)
+
+    def test_hand_edited_ledger_falls_back_to_the_mirror(self):
+        usage = self.usage()
+        usage.record("chatgpt", ["a", "b", "c"])
+        # What a free user tries: blank the list, keep the file.
+        with open(usage.path, "w", encoding="utf-8") as f:
+            json.dump({"chatgpt": []}, f)
+        self.assertEqual(self.usage().count("chatgpt"), 3)
+
+    def test_edited_envelope_with_stale_signature_is_ignored(self):
+        usage = self.usage()
+        usage.record("chatgpt", ["a", "b"])
+        raw = json.loads(open(usage.path, encoding="utf-8").read())
+        raw["data"]["chatgpt"] = []          # edit, keep the old signature
+        with open(usage.path, "w", encoding="utf-8") as f:
+            json.dump(raw, f)
+        self.assertEqual(self.usage().count("chatgpt"), 2)
+
+    def test_both_copies_gone_resets(self):
+        usage = self.usage()
+        usage.record("chatgpt", ["a"])
+        os.remove(usage.path)
+        os.remove(usage.mirror_path)
+        self.assertEqual(self.usage().count("chatgpt"), 0)
+
+    def test_legacy_unsigned_ledger_is_read_and_upgraded(self):
+        with open(os.path.join(self.tmp, "free_tier_usage.json"), "w", encoding="utf-8") as f:
+            json.dump({"chatgpt": ["legacy-1"]}, f)
+        usage = self.usage()
+        self.assertEqual(usage.count("chatgpt"), 1)
+        usage.record("chatgpt", ["new-1"])
+        self.assertEqual(self.usage().count("chatgpt"), 2)  # now signed + mirrored
 
 
 class FakeAdapter:
@@ -88,7 +132,7 @@ class FakeAdapter:
 class ExportCapTests(unittest.TestCase):
     def test_cumulative_cap_across_runs(self):
         outdir = tempfile.mkdtemp(prefix="tr_export_")
-        usage = FreeTierUsage(outdir)
+        usage = FreeTierUsage(outdir, mirror_dir=tempfile.mkdtemp(prefix="tr_mirror_"))
 
         first = FakeAdapter(8)
         result = export_via_adapter(first, "token", outdir, usage=usage, provider_limit=5)
@@ -102,7 +146,7 @@ class ExportCapTests(unittest.TestCase):
 
     def test_remaining_slots_fill_on_later_run(self):
         outdir = tempfile.mkdtemp(prefix="tr_export_")
-        usage = FreeTierUsage(outdir)
+        usage = FreeTierUsage(outdir, mirror_dir=tempfile.mkdtemp(prefix="tr_mirror_"))
         export_via_adapter(FakeAdapter(3), "token", outdir, usage=usage, provider_limit=5)
         self.assertEqual(usage.count("chatgpt"), 3)
 

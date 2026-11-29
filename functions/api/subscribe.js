@@ -47,6 +47,27 @@ export async function onRequest(context) {
     return json({ ok: true }, 200, CORS);
   }
 
+  // Turnstile, when provisioned. Absent secret → honeypot-only, so a deploy
+  // without Turnstile configured keeps working exactly as before.
+  if (env && env.TURNSTILE_SECRET) {
+    const token = String(body.turnstile_token || request.headers.get("cf-turnstile-response") || "");
+    if (!token) {
+      return json({ ok: false, error: "Please complete the quick check and try again." }, 400, CORS);
+    }
+    const verify = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret: env.TURNSTILE_SECRET,
+        response: token,
+        remoteip: request.headers.get("CF-Connecting-IP") || undefined,
+      }),
+    }).then((r) => r.json()).catch(() => ({ success: false }));
+    if (!verify || verify.success !== true) {
+      return json({ ok: false, error: "The quick check failed. Please try again." }, 400, CORS);
+    }
+  }
+
   const key = crypto.subtle
     ? await sha1hex(email)
     : btoa(email).replace(/[^a-zA-Z0-9]/g, "");

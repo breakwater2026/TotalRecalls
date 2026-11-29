@@ -1,6 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { currentVersion } from "../../../data/releases.json";
 import { Container, Btn } from "./ui";
+
+// Opt-in at build time; with no public site key nothing renders and the Pages
+// Function falls back to its honeypot-only path.
+const TURNSTILE_SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "";
 
 const COLS = [
   {
@@ -63,6 +67,17 @@ function SignupForm() {
   const [status, setStatus] = useState("idle"); // idle | sending | success | error
   const [message, setMessage] = useState("");
 
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY) return;
+    if (document.querySelector("script[data-turnstile]")) return;
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    script.async = true;
+    script.defer = true;
+    script.dataset.turnstile = "1";
+    document.head.appendChild(script);
+  }, []);
+
   async function onSubmit(e) {
     e.preventDefault();
     const value = email.trim().toLowerCase();
@@ -77,9 +92,14 @@ function SignupForm() {
       const res = await fetch("/api/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: value }),
+        body: JSON.stringify({
+          email: value,
+          turnstile_token:
+            (document.querySelector('[name="cf-turnstile-response"]') || {}).value || "",
+        }),
       });
       const data = await res.json().catch(() => ({}));
+      if (!(res.ok && data.ok) && window.turnstile) window.turnstile.reset();
       if (res.ok && data.ok) {
         setStatus("success");
         setEmail("");
@@ -98,6 +118,9 @@ function SignupForm() {
   return (
     <>
       <form onSubmit={onSubmit} action="/api/subscribe" method="post" data-footer-signup noValidate>
+        {TURNSTILE_SITE_KEY ? (
+          <div className="cf-turnstile mb-2" data-sitekey={TURNSTILE_SITE_KEY} data-theme="dark" data-size="flexible" />
+        ) : null}
         <label htmlFor="footer-signup-email" className="block font-body text-[14px] font-medium text-tr-mist mb-2">
           Email address
         </label>

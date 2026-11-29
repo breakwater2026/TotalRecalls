@@ -11,10 +11,27 @@
  *   on an explicit `valid: false` from the server.
  */
 
+import { p256 } from '@noble/curves/p256';
+
 export const LICENSE_VERIFY_ENDPOINT = 'https://totalrecalls.app/api/licenses/verify';
 const STORAGE_KEY = 'tr-sse-license';
 const MACHINE_ID_KEY = 'tr-sse-machine-id';
 const REVALIDATE_INTERVAL_SEC = 3600;
+
+/**
+ * Server signature over the cached entitlement.
+ *
+ * `localStorage` is editable from DevTools, so `{sse: true, key: "SSE-…"}` on its
+ * own proves nothing. The endpoint returns a token signed over
+ * {key, instance, product, expiry} with the Worker's private key; the public half
+ * is pinned here, so a token cannot be minted on the customer's machine even
+ * though this file is on GitHub.
+ *
+ * Prefix `v1` and ECDSA P-256/SHA-256 match `totalrecalls/licensing.py`.
+ */
+const TOKEN_VERSION = 'v1';
+const TOKEN_PUBKEY_HEX =
+  '043c45756556f9ee9eb72b5b4b5ed011f7fe1472931ec5f45abffd5acd9e499bc62ac03efa0a71b7413c5ea73106c7bebc651f0391338f0dcbb75e6c4247860e1c';
 
 export const SSE_KEY_RE = /^SSE-[A-Z0-9]{8}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 export const PRO_KEY_RE = /^(?:PRO|TR)-[A-Z0-9]{8}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
@@ -25,12 +42,62 @@ export interface SseLicenseState {
   instance_id?: string;
   activated_at: number;
   last_validated_at: number;
+  token?: string;
+  token_expires_at?: number;
 }
 
 export interface VerifyResponse {
   valid: boolean;
   instance_id?: string;
   error?: string;
+  token?: string;
+}
+
+interface TokenPayload {
+  k: string;
+  i?: string;
+  p: string;
+  e: number;
+}
+
+function fromB64url(value: string): Uint8Array {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/');
+  const binary = atob(padded + '='.repeat((4 - (padded.length % 4)) % 4));
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+  return out;
+}
+
+function toHex(bytes: Uint8Array): string {
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
+  return hex;
+}
+
+/** Payload of a genuine, signed token — or null. Signature only. */
+function verifyToken(token: string): TokenPayload | null {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 3 || parts[0] !== TOKEN_VERSION) return null;
+  try {
+    const signature = fromB64url(parts[2]);
+    if (signature.length !== 64) return null;
+    const message = new TextEncoder().encode(parts[1]);
+    if (!p256.verify(toHex(signature), message, TOKEN_PUBKEY_HEX, { prehash: true })) return null;
+    const payload = JSON.parse(new TextDecoder().decode(fromB64url(parts[1]))) as TokenPayload;
+    return payload && typeof payload === 'object' ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
+/** True when *state* carries a genuine, unexpired, SSE-bound token. */
+function stateIsEntitled(state: SseLicenseState | null): boolean {
+  if (!state || !state.token) return false;
+  const payload = verifyToken(state.token);
+  if (!payload) return false;
+  if (payload.p !== 'sse') return false;
+  if (payload.k !== state.key) return false;
+  return payload.e >= Math.floor(Date.now() / 1000);
 }
 
 function getStorage(): Storage | null {
@@ -107,7 +174,12 @@ export function validateProKeyFormat(key: string): boolean {
 
 export function isSseActivated(): boolean {
   const state = loadSseLicenseState();
-  return Boolean(state && state.sse && state.key);
+  if (!state || !state.sse || !state.key) return false;
+  // A state carrying a token must prove it. A state *without* one predates
+  // tokens, so it is allowed provisionally and converted by the next re-check —
+  // which is why checkSseEntitlement no longer trusts last_validated_at alone.
+  if (state.token) return stateIsEntitled(state);
+  return true;
 }
 
 export function sseLicenseKey(): string {
@@ -177,13 +249,21 @@ export async function activateSseLicense(
   }
 
   const now = Math.floor(Date.now() / 1000);
-  saveSseLicenseState({
+  const state: SseLicenseState = {
     sse: true,
     key,
     instance_id: resp.instance_id || '',
     activated_at: now,
     last_validated_at: now,
-  });
+  };
+  if (resp.token) {
+    const payload = verifyToken(resp.token);
+    if (payload) {
+      state.token = resp.token;
+      state.token_expires_at = payload.e;
+    }
+  }
+  saveSseLicenseState(state);
 
   return {
     ok: true,
@@ -196,7 +276,11 @@ export async function checkSseEntitlement(): Promise<boolean> {
   if (!state || !state.sse || !state.key) return false;
 
   const now = Math.floor(Date.now() / 1000);
-  if (now - (state.last_validated_at || 0) < REVALIDATE_INTERVAL_SEC) {
+  const proven = stateIsEntitled(state);
+  // Only a proven (signed, unexpired) state may skip the network. A forged
+  // `{sse: true, key: "SSE-…"}` with a far-future timestamp used to sail through
+  // here forever; now it gets caught on the first check.
+  if (proven && now - (state.last_validated_at || 0) < REVALIDATE_INTERVAL_SEC) {
     return true;
   }
 
@@ -213,7 +297,15 @@ export async function checkSseEntitlement(): Promise<boolean> {
       clearSseLicenseState();
       return false;
     }
-    saveSseLicenseState({ ...state, last_validated_at: now });
+    const next: SseLicenseState = { ...state, last_validated_at: now };
+    if (resp?.token) {
+      const fresh = verifyToken(resp.token);
+      if (fresh) {
+        next.token = resp.token;
+        next.token_expires_at = fresh.e;
+      }
+    }
+    saveSseLicenseState(next);
     return true;
   } catch {
     // Offline grace: never revoke an already-activated local license when offline.

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@google/genai": "2.27.0",
+    "@noble/curves": "^1.9.7",
     "lucide-react": "^1.72.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

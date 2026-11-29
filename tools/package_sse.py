@@ -38,6 +38,12 @@ def main():
         "--format=iife",
         "--jsx=automatic",
         "--target=chrome100,edge100",
+        # Minify: the shipped file used to carry readable source, comments and
+        # the identity of every helper — including the licence internals that
+        # document how activation is stored. That is a free blueprint for anyone
+        # who opens the ZIP. Minifying also cuts the bundle roughly in half.
+        "--minify",
+        "--legal-comments=none",
         '--define:process.env.NODE_ENV="production"',
     ]
     subprocess.run(cmd, cwd=SSE_DIR, check=True)
