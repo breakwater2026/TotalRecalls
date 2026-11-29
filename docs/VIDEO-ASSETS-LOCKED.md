@@ -65,24 +65,36 @@ Two consequences worth knowing:
 
 ## Adding or replacing a video
 
+Use the script, not the manual steps — it does the whole sequence and cannot stop
+halfway:
+
 ```bash
-# 1. lift the rule
-npx wrangler r2 bucket lock remove tr-website-drive --name website-videos-immutable
+# inspect first: preflight only, no writes
+python tools/swap_web_videos.py --src Videos/TR-demo-shoot --version 3
 
-# 2. upload the new file
-npx wrangler r2 object put "tr-website-drive/TR_website_chatgpt.mp4" \
-  --file Videos/TR-demo-shoot/TR_website_chatgpt.mp4 --remote
-
-# 3. refresh the manifest, then re-lock
-python tools/_capture_locked_videos.py      # rewrites tools/locked_videos.json
-npx wrangler r2 bucket lock add tr-website-drive website-videos-immutable \
-  "TR_website_" --retention-indefinite --force
-
-# 4. confirm
-npx wrangler r2 bucket lock list tr-website-drive
-python tools/release_gate.py
+# perform it
+python tools/swap_web_videos.py --src Videos/TR-demo-shoot --version 3 --apply
 ```
 
-Note the bucket also has public access via `pub-8c58ff3304594e5a8473f9fcdf9779e8.r2.dev`
-and two custom domains pointing at it (`video.` and `demo-video.`); all three serve
-the same objects, so a replacement would be visible on all three.
+It refuses to start unless all eight masters exist **and carry an audio stream**
+(that check is what would have caught a silent re-encode), uploads only while the
+bucket is unlocked, relocks in a `finally` so a crash cannot leave the bucket open,
+refreshes `tools/locked_videos.json`, runs the release gate, then polls the CDN to
+confirm what visitors actually receive.
+
+Then bump `?v=N` in `SeeItWorkDemos.js`, `DemoSection.jsx` and `DemoPage.jsx` to the
+version you passed, rebuild and deploy. Skip that and the previous video stays live
+for up to four hours.
+
+Manual sequence, for reference:
+
+```bash
+npx wrangler r2 bucket lock remove tr-website-drive --name website-videos-immutable
+npx wrangler r2 object put "tr-website-drive/TR_website_chatgpt.mp4" \
+  --file Videos/TR-demo-shoot/TR_website_chatgpt_pro_sse.mp4 --remote \
+  --content-type video/mp4 --cache-control "public, max-age=300"
+python tools/_capture_locked_videos.py
+npx wrangler r2 bucket lock add tr-website-drive website-videos-immutable \
+  "TR_website_" --retention-indefinite --force
+python tools/release_gate.py
+```
