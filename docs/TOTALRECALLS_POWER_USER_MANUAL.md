@@ -147,7 +147,7 @@ Conversations filed in a provider Space are written under `Spaces\<Space name>\`
 | --- | --- |
 | Connect | Folder picker (`<input webkitdirectory>`), or `showDirectoryPicker()` where the API exists |
 | Parse | One conversation per `conversation.json`; the sibling `conversation.md` is skipped, so nothing is counted twice |
-| Index | One vector chunk per message, built in-page |
+| Index | One vector chunk per message, built in-page — **JSON only**; the `.md` fallback (§9) makes one chunk for the whole file |
 | Persist | Conversations + metadata in IndexedDB (`tr-sse-library`), so the folder is picked once per install |
 | Refresh | **Re-scan folder…** after new downloads; **Forget library** clears the stored index |
 
@@ -213,6 +213,8 @@ SSE is a separate SKU from Downloader Pro and is gated on its own key.
 **Inspecting the live index.** DevTools → *Application* → *IndexedDB* → `tr-sse-library` → store `index` → key `current`. `value.meta` records `conversationCount`, `messageCount`, `providerCount`, `filesSeen`, `skipped` and `indexedAt`. Only conversations and metadata are stored; vectors are rebuilt at launch by the deterministic hash embedder, so there are no model weights on disk and nothing to corrupt.
 
 **Expected counts.** `filesSeen` will be roughly twice `conversationCount` because each conversation is written as `conversation.json` + `conversation.md`; the `.md` is skipped when its sibling JSON parses. A non-zero `skipped` with an empty `skippedReasons` list is normal for non-`.json`/`.md` files. Some Qwen exports carry an empty `id`; those fall back to the folder slug, and genuine duplicates are suffixed so chunk keys stay unique.
+
+**Chunk count vs conversation count.** Chunks are one per stored message, so a ten-turn thread in JSON is one conversation and twenty chunks. If an index shows only one or two chunks per conversation, the messages are not arriving: `parseConversationMarkdown` keeps a whole `.md` file as a *single* assistant turn, and a `Selected exports/` folder holds only the messages that were selected. A ratio near 2:1 therefore means most of that library was indexed from `.md` (or from stub threads), not that chunking caps at two.
 
 **Licence state.** `localStorage['tr-sse-license']` holds `{sse, key, instance_id, activated_at, last_validated_at, token, token_expires_at}`. Anything with a valid `token` signature is trusted and re-checked at most every 3600 s; a state with no token (or a broken one) is re-checked on the next launch instead, and revokes **only** on an explicit `valid:false`. A network failure leaves the cached licence intact. Server-side, the `product` field selects the SKU: an `SSE-` key sent with `product:"pro"` returns `wrong_product`, which is the fastest way to tell a key/SKU mismatch from a bad key.
 
