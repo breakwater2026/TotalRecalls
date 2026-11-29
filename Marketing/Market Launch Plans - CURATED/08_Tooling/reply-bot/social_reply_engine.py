@@ -12,9 +12,22 @@ from pathlib import Path
 
 BASE_DIR = Path(r"C:\Users\break\Projects\TotalRecalls-Source Code")
 DOCS_DIR = BASE_DIR / "docs"
+GUIDES_DIR = DOCS_DIR / "TR-UserGuides"
 SITE_PAGES = BASE_DIR / "site" / "src" / "pages"
 REPLY_BOT_DIR = BASE_DIR / "Marketing" / "Market Launch Plans - CURATED" / "08_Tooling" / "reply-bot"
 PENDING_DRAFTS_FILE = REPLY_BOT_DIR / "pending_drafts.json"
+
+# Ground-truth sources. Paths must exist — a silently skipped source means the bot
+# drafts without technical context, so verify with KNOWLEDGE_BASE_MANIFEST.md.
+KNOWLEDGE_SOURCES = [
+    ("Power User Manual", GUIDES_DIR / "Power User Guide (TotalRecalls SSE).md", 4000),
+    ("SSE Quick Start Guide", GUIDES_DIR / "Quick-Start Guide (TotalRecalls SSE).md", 3000),
+    ("Pro Quick Start (plain English)", GUIDES_DIR / "Pro Quick-Start (TotalRecalls).md", 2500),
+    ("Website FAQ", SITE_PAGES / "faq" / "index.astro", 4000),
+    ("How It Works", SITE_PAGES / "how-it-works" / "index.astro", 2500),
+    ("Pricing (Buy page)", SITE_PAGES / "buy" / "index.astro", 2500),
+    ("Smart Search Engine page", SITE_PAGES / "smart-search" / "index.astro", 2500),
+]
 
 CLAIMS_REGISTER = [
     "Never claim images, audio, or binary attachments are downloaded.",
@@ -26,30 +39,31 @@ CLAIMS_REGISTER = [
 
 
 def load_canonical_context():
-    """Extract core snippets from the Power User Manual, Quick Start Guide, and Website FAQ."""
+    """Extract core snippets from the guides, the pricing pages and the website FAQ."""
     context_chunks = []
-
-    # 1. Power User Manual
-    pum_path = DOCS_DIR / "TOTALRECALLS_POWER_USER_MANUAL.md"
-    if pum_path.exists():
-        content = pum_path.read_text(encoding="utf-8", errors="ignore")
-        context_chunks.append(("Power User Manual", content[:4000]))
-
-    # 2. SSE Quick Start Guide
-    qsg_path = DOCS_DIR / "TOTALRECALLS_SSE_QUICK_START_GUIDE.md"
-    if qsg_path.exists():
-        content = qsg_path.read_text(encoding="utf-8", errors="ignore")
-        context_chunks.append(("SSE Quick Start Guide", content[:3000]))
-
-    # 3. FAQ
-    faq_path = SITE_PAGES / "faq" / "index.astro"
-    if faq_path.exists():
-        content = faq_path.read_text(encoding="utf-8", errors="ignore")
-        # Strip astro component boilerplate
-        text_only = re.sub(r"<[^>]+>", " ", content)
-        clean_text = " ".join(text_only.split())
-        context_chunks.append(("Website FAQ", clean_text[:4000]))
-
+    for label, path, limit in KNOWLEDGE_SOURCES:
+        if not path.exists():
+            print(f"[warn] knowledge source missing: {path}", file=sys.stderr)
+            continue
+        content = path.read_text(encoding="utf-8", errors="ignore")
+        if path.suffix == ".astro":
+            # Pages declare their copy in a `const faqs = [ "q": ..., "a": ... ]` block (also
+            # serialised as JSON-LD). Read that block only: the surrounding markup animates
+            # headings letter by letter, which tag-stripping turns into "W h a t".
+            block = re.search(r"const\s+faqs\s*=\s*\[(.*?)\];", content, re.S)
+            scope = block.group(1) if block else ""
+            pairs = re.findall(r'"q"\s*:\s*"(.*?)"\s*,\s*"a"\s*:\s*"(.*?)"', scope, re.S)
+            if pairs:
+                def clean(x):
+                    x = re.sub(r"<[^>]+>", " ", x)
+                    x = x.replace(chr(92) + chr(34), chr(34)).replace(chr(92) + "n", " ")
+                    return " ".join(x.split())
+                content = " ".join(f"Q: {clean(q)} A: {clean(a)}" for q, a in pairs)
+            else:
+                content = re.sub(r"^---.*?---", "", content, flags=re.S)
+                content = re.sub(r"<script.*?</script>|<style.*?</style>", " ", content, flags=re.S)
+                content = " ".join(re.sub(r"<[^>]+>", " ", content).split())
+        context_chunks.append((label, content[:limit]))
     return context_chunks
 
 
@@ -124,11 +138,9 @@ def generate_draft(platform: str, user_name: str, incoming_text: str, context_no
         "draft_response": full_draft,
         "status": "pending_founder_approval",
         "sources_consulted": [
-            "docs/TOTALRECALLS_POWER_USER_MANUAL.md",
-            "docs/TOTALRECALLS_SSE_QUICK_START_GUIDE.md",
-            "site/src/pages/faq/index.astro",
-            "Claims Register"
-        ]
+            str(path.relative_to(BASE_DIR)).replace("\\", "/")
+            for _, path, _ in KNOWLEDGE_SOURCES if path.exists()
+        ] + ["Claims Register"]
     }
     return entry
 

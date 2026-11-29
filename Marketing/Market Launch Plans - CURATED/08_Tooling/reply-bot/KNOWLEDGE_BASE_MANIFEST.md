@@ -7,22 +7,22 @@ This container defines the authoritative ground-truth sources used by the TotalR
 ## 1. Primary Knowledge Base Sources
 
 ### A. Technical & Power User Specifications
-- **SSE Power User Manual:** `C:\Users\break\Projects\TotalRecalls-Source Code\docs\TOTALRECALLS_POWER_USER_MANUAL.md`
+- **SSE Power User Manual:** `C:\Users\break\Projects\TotalRecalls-Source Code\docs\TR-UserGuides\Power User Guide (TotalRecalls SSE).md`
   - Covers: SQLite FTS5 configuration, LanceDB vector indexing (all-MiniLM-L6-v2), Natural Language to SQL generation, schema structure, performance tuning, and offline CPU constraints.
-- **SSE Quick Start Guide:** `C:\Users\break\Projects\TotalRecalls-Source Code\docs\TOTALRECALLS_SSE_QUICK_START_GUIDE.md`
+- **SSE Quick Start Guide:** `C:\Users\break\Projects\TotalRecalls-Source Code\docs\TR-UserGuides\Quick-Start Guide (TotalRecalls SSE).md`
   - Covers: First-run indexing, folder mapping, query syntax, search filters (provider, date, keyword, semantic similarity).
-- **SSE Layman Guide:** `C:\Users\break\Projects\TotalRecalls-Source Code\docs\TOTALRECALLS_SSE_LAYMAN_GUIDE.md`
+- **Pro Quick-Start (plain-English):** `C:\Users\break\Projects\TotalRecalls-Source Code\docs\TR-UserGuides\Pro Quick-Start (TotalRecalls).md`
   - Covers: Plain English explanations for non-technical users, benefits of local search vs cloud search.
 
 ### B. Live Website Copy & FAQ (Single Source of Truth)
-- **Features & Architecture:** `C:\Users\break\Projects\TotalRecalls-Source Code\site\src\pages\features\index.astro`
-- **Pricing & Tier Structure:** `C:\Users\break\Projects\TotalRecalls-Source Code\site\src\pages\pricing\index.astro`
+- **How It Works (architecture):** `C:\Users\break\Projects\TotalRecalls-Source Code\site\src\pages\how-it-works\index.astro`
+- **Pricing & Tier Structure (Buy page):** `C:\Users\break\Projects\TotalRecalls-Source Code\site\src\pages\buy\index.astro`
 - **FAQ & Objection Handling:** `C:\Users\break\Projects\TotalRecalls-Source Code\site\src\pages\faq\index.astro`
 - **Local Storage / Library Schema:** `C:\Users\break\Projects\TotalRecalls-Source Code\site\src\pages\library\index.astro`
-- **SSE Product Overview:** `C:\Users\break\Projects\TotalRecalls-Source Code\site\src\pages\sse\index.astro`
+- **SSE Product Overview (Smart Search page):** `C:\Users\break\Projects\TotalRecalls-Source Code\site\src\pages\smart-search\index.astro`
 
 ### C. Live Application Source Code (Verification & Engine Details)
-- **Core Downloader Adapters (8 Providers):** `C:\Users\break\Projects\TotalRecalls-Source Code\adapters\`
+- **Core Downloader Adapters (8 Providers):** `C:\Users\break\Projects\TotalRecalls-Source Code\totalrecalls\adapters\`
   - Implements: WebView2 session extraction, direct provider API sync, local `.md` and `.json` file generation.
 - **Smart Search Engine Core:** `C:\Users\break\Projects\TotalRecalls-Source Code\Modules\smart-search-engine\`
   - Implements: Local embedding generation, LanceDB vector table, SQLite full-text search, and NL-to-SQL translation engine.
@@ -43,3 +43,21 @@ When answering questions on behalf of TotalRecalls, the bot MUST strictly observ
    - **Pro + SSE Bundle:** $49 one-time.
 5. **Platform Requirements:** Windows 10 (version 19041+) and Windows 11 on x64 / ARM64 (via emulation). No dedicated GPU required; runs on standard CPUs with 8GB RAM.
 6. **Disclosure:** On Reddit and community forums, always open with: *"Founder here / Developer of TotalRecalls here."*
+
+---
+
+## 3. Load order (what the engine actually reads)
+
+`social_reply_engine.load_canonical_context()` reads these in order and warns on stderr for any
+missing path, so a silent knowledge gap is impossible:
+
+1. `docs/TR-UserGuides/Power User Guide (TotalRecalls SSE).md`
+2. `docs/TR-UserGuides/Quick-Start Guide (TotalRecalls SSE).md`
+3. `docs/TR-UserGuides/Pro Quick-Start (TotalRecalls).md`
+4. `site/src/pages/faq/index.astro` (the `const faqs` Q/A block)
+5. `site/src/pages/how-it-works/index.astro`
+6. `site/src/pages/buy/index.astro`
+7. `site/src/pages/smart-search/index.astro`
+
+Verified 2026-11-29: 7 of 7 sources load. Keep this list and `KNOWLEDGE_SOURCES` in step —
+they are the same list in two places.

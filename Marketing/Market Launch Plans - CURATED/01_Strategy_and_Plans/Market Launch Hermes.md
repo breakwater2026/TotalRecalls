@@ -2028,8 +2028,8 @@ The Social Media Reply Bot System is now set up and connected directly to your c
 The bot draws its answers strictly from verified local ground-truth files located on your machine:
 
 Technical Specifications & Architecture:
-TOTALRECALLS_POWER_USER_MANUAL.md (SQLite FTS5, LanceDB vector indexing, all-MiniLM-L6-v2 embeddings, NL-to-SQL generation, offline CPU constraints).
-TOTALRECALLS_SSE_QUICK_START_GUIDE.md & TOTALRECALLS_SSE_LAYMAN_GUIDE.md (Indexing steps, search query syntax, layperson explanations).
+docs/TR-UserGuides/Power User Guide (TotalRecalls SSE).md (SQLite FTS5, LanceDB vector indexing, all-MiniLM-L6-v2 embeddings, NL-to-SQL generation, offline CPU constraints).
+docs/TR-UserGuides/Quick-Start Guide (TotalRecalls SSE).md & Pro Quick-Start (TotalRecalls).md (Indexing steps, search query syntax, layperson explanations).
 Live Website Copy & FAQs:
 site/src/pages/faq/index.astro (Privacy architecture, DPAPI encryption, Wireshark verification).
 site/src/pages/pricing/index.astro (Free Tier vs. $24 Pro vs. $29 SSE vs. $49 Bundle).
