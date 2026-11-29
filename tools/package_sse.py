@@ -73,12 +73,16 @@ def main():
         if os.path.exists(readme_pdf):
             z.write(readme_pdf, f"{ROOT_PREFIX}/README.pdf")
         
-        # User Guides strictly in User Guides/ subfolder (.pdf and .md only, zero .docx)
+        # User Guides strictly in User Guides/ subfolder (.pdf and .md only, zero .docx).
+        # The Pro quick-start rides here too: bundle buyers are SSE buyers, and the
+        # Downloader half of what they paid for is covered only by that guide.
         guides = [
             ("Quick-Start Guide (TotalRecalls SSE).pdf", "Quick-Start Guide (TotalRecalls SSE).pdf"),
             ("TOTALRECALLS_SSE_QUICK_START_GUIDE.md", "Quick-Start Guide (TotalRecalls SSE).md"),
             ("Power User Guide (TotalRecalls SSE).pdf", "Power User Guide (TotalRecalls SSE).pdf"),
             ("TOTALRECALLS_POWER_USER_MANUAL.md", "Power User Guide (TotalRecalls SSE).md"),
+            ("Pro Quick-Start (TotalRecalls).pdf", "Pro Quick-Start (TotalRecalls).pdf"),
+            ("TOTALRECALLS_PRO_QUICK_START.md", "Pro Quick-Start (TotalRecalls).md"),
         ]
         
         for src_name, dest_name in guides:

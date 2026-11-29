@@ -353,6 +353,45 @@ class Bridge:
             "tier": licensing.tier_name(),
         }
 
+    def openProGuide(self):
+        """Open the Pro quick-start guide.
+
+        Prefers the copy packaged beside the exe (works offline, and is the same
+        file the MSIX stages); falls back to the web page for a build without it.
+        """
+        import pathlib
+        import sys
+        import webbrowser
+
+        packaged = pathlib.Path(sys.executable).parent / "Guides" / "TotalRecalls-Pro-Quick-Start.pdf"
+        url = packaged.as_uri() if packaged.is_file() else (
+            "https://totalrecalls.app/guides/pro-quick-start/"
+        )
+        log(f"bridge: openProGuide -> {url}")
+        webbrowser.open(url)
+
+    def deactivateLicense(self):
+        """Retire this machine: clear the licence AND free its server slot.
+
+        The support path when someone is replacing a PC. Unlike ``resetLicense``
+        this talks to the licence server; if the server is unreachable the local
+        licence is still removed and the message says the slot could not be freed.
+        """
+        result = licensing.deactivate_license()
+        log(f"bridge: deactivateLicense ok={result['ok']} — {result['message']}")
+        self._push({
+            "type": "license",
+            "pro": licensing.is_pro(),
+            "tier": licensing.tier_name(),
+            "message": result["message"],
+            "ok": result["ok"],
+        })
+        return {
+            "ok": result["ok"],
+            "message": result["message"],
+            "pro": licensing.is_pro(),
+        }
+
     def resetLicense(self):
         """Local-only reset to the Free tier (dev / launch-testing).
 

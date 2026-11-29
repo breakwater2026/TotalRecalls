@@ -156,6 +156,9 @@ async function rateLimit(env, ip) {
 const DEFAULT_NOTIFY_TO = 'totalrecalls.app@gmail.com';
 const DOWNLOAD_URL = 'https://totalrecalls.app/download/';
 const SSE_DOWNLOAD_URL = 'https://totalrecalls.app/downloads/TotalRecalls-Smart-Search-Engine-1.0.0.zip';
+// Sent in every purchase email: a Pro buyer otherwise gets a key and no steps,
+// because the guides ride in the SSE ZIP that a Pro-only purchase never receives.
+const GUIDE_URL = 'https://totalrecalls.app/guides/pro-quick-start/';
 
 // Resend `last_event` values that decide whether the buyer actually got mail.
 const MAIL_FAILURES = ['bounced', 'failed', 'complained', 'rejected', 'blocked', 'suppressed'];
@@ -419,7 +422,7 @@ function licenseEmailHtml({ tier, licenseKey, sseLicenseKey, productName, timest
   <p style="${boxStyle}">${sseKey}</p>
   <p style="font-size:15px;line-height:1.55;margin:0 0 10px"><strong>How to download and activate your software:</strong></p>
   <ol style="font-size:14px;line-height:1.6;margin:0 0 22px;padding-left:20px;color:#3f3f46">
-    <li style="margin-bottom:8px"><strong>Downloader Pro:</strong> Install TotalRecalls from the Microsoft Store with the button below, then open it. In the top-right corner of the app, click the <strong>Pro</strong> badge (or <strong>Activate</strong>), paste key #1, and click Activate.</li>
+    <li style="margin-bottom:8px"><strong>Downloader Pro:</strong> Install TotalRecalls from the Microsoft Store with the button below, then open it. In the top-right corner of the app, click the <strong>Pro</strong> badge (or <strong>Activate</strong>), paste key #1, and click Activate. If you want the steps written out, the <a href="${GUIDE_URL}" style="color:#a16a14">Pro quick-start guide</a> covers it.</li>
     <li style="margin-bottom:8px"><strong>Smart Search Engine:</strong> Download the SSE ZIP below. Extract it to any folder on your PC, double-click <strong>run-smart-search.bat</strong>, click <strong>Activate SSE Key</strong>, and paste key #2.</li>
   </ol>
   <div style="margin:0 0 24px;display:flex;flex-wrap:wrap;gap:12px">
@@ -467,6 +470,7 @@ function licenseEmailHtml({ tier, licenseKey, sseLicenseKey, productName, timest
   <p style="${boxStyle}">${key}</p>
   <p style="font-size:15px;line-height:1.55;margin:0 0 22px">To activate: install TotalRecalls from the Microsoft Store using the button below, open it, click <strong>Activate</strong>, and paste the key exactly as shown.</p>
   <p style="margin:0 0 24px"><a href="${DOWNLOAD_URL}" style="background:#c88a2b;color:#111315;text-decoration:none;padding:12px 22px;border-radius:8px;display:inline-block;font-weight:600;font-size:15px">Install TotalRecalls (Microsoft Store)</a></p>
+  <p style="font-size:14px;line-height:1.6;margin:0 0 24px;color:#3f3f46">Then follow the <a href="${GUIDE_URL}" style="color:#a16a14">Pro quick-start guide</a> — install, activation, where your files go, and what to do if a provider or the licence check misbehaves.</p>
   <hr style="border:none;border-top:1px solid #e4e4e7;margin:24px 0">
   <p style="font-size:13px;line-height:1.6;color:#71717a;margin:0">
     Product: ${escapeHtml(productName)}<br>Purchased: ${escapeHtml(timestamp)}
@@ -487,8 +491,9 @@ function licenseEmailText({ tier, licenseKey, sseLicenseKey, productName, timest
       '',
       'To activate Downloader Pro: launch TotalRecalls, click Pro/Activate, and paste key #1.',
       `Install TotalRecalls (Microsoft Store): ${DOWNLOAD_URL}`,
+      `Step-by-step Pro quick-start: ${GUIDE_URL}`,
       '',
-      'To activate Smart Search Engine: unzip the SSE archive, run run-smart-search.bat, click Activate SSE, and paste key #2.',
+      'To activate Smart Search Engine: unzip the SSE archive, run run-smart-search.bat, click Activate SSE, and paste key #2. Its guides are in the archive\'s "User Guides" folder.',
       `Download Smart Search Engine: ${SSE_DOWNLOAD_URL}`,
       '',
       `Product: ${productName}`,
@@ -503,8 +508,8 @@ function licenseEmailText({ tier, licenseKey, sseLicenseKey, productName, timest
     `License key: ${licenseKey}`,
     '',
     tier === 'sse'
-      ? `To activate: unzip the SSE archive, run run-smart-search.bat, click Activate SSE, and paste the key.\nDownload: ${SSE_DOWNLOAD_URL}`
-      : `To activate: install TotalRecalls from the Microsoft Store, open it, click Activate, and paste the key exactly as shown.\nInstall: ${DOWNLOAD_URL}`,
+      ? `To activate: unzip the SSE archive, run run-smart-search.bat, click Activate SSE, and paste the key. Its guides are in the archive's "User Guides" folder.\nDownload: ${SSE_DOWNLOAD_URL}`
+      : `To activate: install TotalRecalls from the Microsoft Store, open it, click Activate, and paste the key exactly as shown.\nInstall: ${DOWNLOAD_URL}\nStep-by-step guide: ${GUIDE_URL}`,
     '',
     `Product: ${productName}`,
     `Purchased: ${timestamp}`,

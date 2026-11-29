@@ -2,6 +2,13 @@ import { ArrowUpRight } from "lucide-react";
 
 import React from "react";
 const GUIDES = [
+  {
+    t: "Pro quick-start",
+    d: "Install, activate, export — and where the files go",
+    tag: "paid · pro",
+    href: "/guides/pro-quick-start/",
+    bullets: ["Store install and activation", "Export and Library layout", "Moving machines", "Troubleshooting"]
+  },
   { 
     t: "Download ChatGPT conversations", 
     d: "Official download vs a local library you can actually use", 

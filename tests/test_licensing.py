@@ -129,6 +129,19 @@ class EntitlementPersistenceTests(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertFalse(licensing.is_pro())
 
+    def test_activation_limit_gets_its_own_message(self):
+        # The endpoint distinguishes this; collapsing it into "could not be
+        # verified" sent the user hunting for a typo in a perfectly good key.
+        with patch.object(
+            licensing,
+            "_verify_post",
+            return_value={"valid": False, "instance_id": "", "error": "activation_limit_reached"},
+        ):
+            res = licensing.activate_license(KEY)
+        self.assertFalse(res["ok"])
+        self.assertIn("3-device", res["message"])
+        self.assertIn("Deactivate", res["message"])
+
     def test_activate_reports_secure_storage_failure(self):
         with patch.object(
             licensing,

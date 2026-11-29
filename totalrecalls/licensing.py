@@ -340,7 +340,14 @@ def paddle_verifier(key: str, activate: bool = True) -> dict:
             except (TypeError, ValueError):
                 state["token_expires_at"] = 0
         _save_state(state)
-    return {"valid": valid, "instance_id": instance_id, "token": token}
+    return {
+        "valid": valid,
+        "instance_id": instance_id,
+        "token": token,
+        # Pass the server's reason through: activation needs to tell
+        # "device limit" apart from "unknown key".
+        "error": str(resp.get("error") or ""),
+    }
 
 
 _refresh_lock = threading.Lock()
@@ -522,6 +529,12 @@ def activate_license(key: str, verifier=None) -> dict:
             "message": "Could not reach the license server. Check your internet connection and try again.",
         }
     if not ok:
+        if str(resp.get("error") or "") == "activation_limit_reached":
+            return {
+                "ok": False,
+                "message": "This key has reached its 3-device limit. Deactivate an old "
+                           "machine from its Upgrade panel, then activate here.",
+            }
         return {"ok": False, "message": "That license key could not be verified."}
     try:
         _persist_pro(key)

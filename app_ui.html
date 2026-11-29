@@ -111,8 +111,10 @@
       <button class="btn-primary" id="btn-activate">Activate</button>
       <button class="btn-ghost" id="btn-buy">Buy Pro &mdash; $24</button>
     </div>
-    <div style="margin-top:8px">
-      <button class="btn-ghost" id="btn-reset" title="Dev helper: clear the Pro entitlement on this machine (no server call — the same key re-activates).">Reset this machine to Free</button>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn-ghost" id="btn-reset" title="Clear the Pro entitlement on this machine without a server call. The same key re-activates.">Reset this machine to Free</button>
+      <button class="btn-ghost" id="btn-deactivate" title="Retire this machine: removes Pro here and frees its activation slot on the server.">Deactivate (free a slot)</button>
+      <button class="btn-ghost" id="btn-guide" title="Open the Pro quick-start guide.">Quick-start guide</button>
     </div>
     <div class="status" id="license-status" style="margin-top:8px"></div>
   </div>
@@ -578,7 +580,7 @@
     // isPro, which left a Pro user with no way back to the licence entry.
     const up = q('btn-upgrade');
     if (up) {
-      up.textContent = isPro ? 'Manage licence' : 'Upgrade to Pro \u2014 $24';
+      up.textContent = isPro ? 'Manage licence' : 'Upgrade to Pro — $24';
       up.classList.remove('hidden');
     }
     const note = q('tier-note');
@@ -1119,13 +1121,35 @@
     const a = needApi();
     if (a && typeof a.openBuyPage === 'function') a.openBuyPage();
   };
+  q('btn-guide').onclick = function() {
+    const a = needApi();
+    if (a && typeof a.openProGuide === 'function') a.openProGuide();
+  };
+  q('btn-deactivate').onclick = function() {
+    const st = q('license-status');
+    if (!st) return;
+    st.textContent = 'Deactivating…';
+    const a = needApi();
+    if (!a || typeof a.deactivateLicense !== 'function') {
+      st.textContent = 'App bridge not ready — try again in a moment.';
+      return;
+    }
+    a.deactivateLicense().then(function(res) {
+      if (st) st.textContent = (res && res.message) ? res.message : '';
+      isPro = !!(res && res.pro);
+      renderTier();
+      refreshProviders();
+    }).catch(function(e) {
+      st.textContent = 'Deactivate failed: ' + (e && e.message ? e.message : e);
+    });
+  };
   q('btn-reset').onclick = function() {
     const st = q('license-status');
     if (!st) return;
-    st.textContent = 'Resetting to Free\u2026';
+    st.textContent = 'Resetting to Free…';
     const a = needApi();
     if (!a || typeof a.resetLicense !== 'function') {
-      st.textContent = 'App bridge not ready \u2014 try again in a moment.';
+      st.textContent = 'App bridge not ready — try again in a moment.';
       return;
     }
     a.resetLicense().then(function(res) {

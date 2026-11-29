@@ -1,0 +1,124 @@
+---
+import PageLayout from "../../layouts/PageLayout.astro";
+import { marked } from "marked";
+// Single source: the same .md that becomes the PDF in the MSIX and the in-app
+// copy. Nothing is retyped here.
+import guideMarkdown from "../../../../docs/TOTALRECALLS_PRO_QUICK_START.md?raw";
+
+const html = marked.parse(guideMarkdown as string, { async: false }) as string;
+---
+
+<PageLayout
+  title="TotalRecalls Pro quick-start"
+  description="Set-up guide for TotalRecalls Downloader Pro: activation, where exported files land, moving machines, and what to do when a provider or the licence check misbehaves."
+  breadcrumbs={[{ label: "Guides", href: "/guides/" }, { label: "Pro quick-start" }]}
+>
+  <article class="guide" set:html={html} />
+
+  <p class="mt-10 text-[13px] text-muted-foreground">
+    This guide also ships inside the app's installer, and the same text is the PDF below.
+    <a class="text-tr-amber hover:underline" href="/guides/TotalRecalls-Pro-Quick-Start.pdf">Download the PDF</a>.
+  </p>
+</PageLayout>
+
+<style>
+  .guide :global(h1) {
+    font-size: 30px;
+    line-height: 1.15;
+    font-weight: 800;
+    color: var(--foreground);
+    margin: 0 0 12px;
+  }
+  .guide :global(h2) {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--foreground);
+    margin: 40px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .guide :global(h3) {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--foreground);
+    margin: 24px 0 8px;
+  }
+  .guide :global(p) {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--muted-foreground);
+    margin: 12px 0;
+  }
+  .guide :global(ul),
+  .guide :global(ol) {
+    margin: 12px 0;
+    padding-left: 22px;
+    color: var(--muted-foreground);
+  }
+  .guide :global(li) {
+    font-size: 15px;
+    line-height: 1.65;
+    margin: 6px 0;
+  }
+  .guide :global(strong) {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .guide :global(a) {
+    color: var(--tr-amber, #c88a2b);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .guide :global(code) {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 13px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--foreground);
+  }
+  .guide :global(pre) {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+  }
+  .guide :global(pre code) {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .guide :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 13px;
+  }
+  .guide :global(th) {
+    text-align: left;
+    font-weight: 600;
+    color: var(--foreground);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+  }
+  .guide :global(td) {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    vertical-align: top;
+    color: var(--muted-foreground);
+  }
+  .guide :global(hr) {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 32px 0;
+  }
+  .guide :global(em) {
+    color: var(--muted-foreground);
+  }
+</style>

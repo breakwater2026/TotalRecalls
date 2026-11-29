@@ -197,6 +197,11 @@ def main():
         subtitle="Power User Manual"
     )
     render_md_to_pdf(
+        os.path.join(DOCS_DIR, "TOTALRECALLS_PRO_QUICK_START.md"),
+        os.path.join(DOCS_DIR, "Pro Quick-Start (TotalRecalls).pdf"),
+        subtitle="Quick-Start Guide"
+    )
+    render_md_to_pdf(
         os.path.join(SSE_DIR, "README-SSE.md"),
         os.path.join(SSE_DIR, "README.pdf"),
         subtitle="Technical Documentation"
@@ -210,6 +215,10 @@ def main():
     render_md_to_docx(
         os.path.join(DOCS_DIR, "TOTALRECALLS_POWER_USER_MANUAL.md"),
         os.path.join(DOCS_DIR, "Power User Guide (TotalRecalls SSE).docx"),
+    )
+    render_md_to_docx(
+        os.path.join(DOCS_DIR, "TOTALRECALLS_PRO_QUICK_START.md"),
+        os.path.join(DOCS_DIR, "Pro Quick-Start (TotalRecalls).docx"),
     )
     render_md_to_docx(
         os.path.join(SSE_DIR, "README-SSE.md"),

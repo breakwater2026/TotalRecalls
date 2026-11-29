@@ -118,6 +118,18 @@ def main() -> int:
         shutil.copy2(MANIFEST, staging / "AppxManifest.xml")
         shutil.copytree(ASSETS, staging / "Assets", dirs_exist_ok=True)
 
+        # Pro buyers get their documentation in the package, not only on the site:
+        # a Pro-only purchase never receives the SSE ZIP, so without this the paid
+        # entry tier ships with no guide at all. The Upgrade panel links here
+        # through bridge.openProGuide (which prefers this packaged copy).
+        guide = REPO / "docs" / "Pro Quick-Start (TotalRecalls).pdf"
+        if guide.is_file():
+            (staging / "Guides").mkdir(exist_ok=True)
+            shutil.copy2(guide, staging / "Guides" / "TotalRecalls-Pro-Quick-Start.pdf")
+            print(f"[msix] staged guide {guide.name}")
+        else:
+            print("[msix] WARNING: Pro Quick-Start PDF missing — run tools/build_guide_pdf.py")
+
         makeappx = find_tool("makeappx.exe")
         pack = subprocess.run([makeappx, "pack", "/d", str(staging), "/p", str(out), "/o"],
                               capture_output=True, text=True)
