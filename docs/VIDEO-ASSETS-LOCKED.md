@@ -1,8 +1,19 @@
 # Website videos — locked, do not touch
 
 The eight provider walkthroughs served from `video.totalrecalls.app` and
-`demo-video.totalrecalls.app` are the **silent 4:37-and-under cuts** embedded on
-`/see-it-work/*`, `/demo/` and the homepage. They are frozen at the bucket level.
+`demo-video.totalrecalls.app` are the **narrated masters** embedded on
+`/see-it-work/*`, `/demo/` and the homepage. They replaced the silent cuts on
+2026-11-29 and are frozen at the bucket level.
+
+Two things learned during that swap:
+
+* the objects the site embeds carry `Cache-Control: max-age=14400`, so an
+  overwrite is not visible at the edge for up to four hours. `?v=N` in the page
+  URLs (see `SeeItWorkDemos.js`, `DemoSection.jsx`, `DemoPage.jsx`) bypasses the old
+  entry immediately — bump it on every replacement.
+* wrangler's OAuth token has no `cache_purge` scope, so an API purge returns
+  `Authentication error`. Purge from the dashboard, or issue a token with cache
+  purge permission.
 
 ## The objects
 
@@ -10,14 +21,14 @@ Bucket `tr-website-drive` (ENAM, Standard), 8 objects, 308 MB.
 
 | Key | Bytes | ETag | Length |
 | --- | --- | --- | --- |
-| `TR_website_chatgpt.mp4` | 49,548,676 | `d1fbc7751fb2801b81ffa5365f8ff567` | 4:37 |
-| `TR_website_claude.mp4` | 50,178,508 | `8f94c468fc88a7d542897e9efe067d67` | 3:09 |
-| `TR_website_perplexity.mp4` | 46,433,339 | `5d0c5cb4ead7a6e6c171e4f6a8063b28` | 3:05 |
-| `TR_website_deepseek.mp4` | 29,206,402 | `cc5e8d91c0e339f565c2091ac1a5a012` | 2:40 |
-| `TR_website_gemini.mp4` | 30,689,395 | `567a1a7002b3710361492449ae1afa6d` | 2:58 |
-| `TR_website_mistral.mp4` | 29,045,623 | `e0e7abf3403892a817a7d0367abb5d0f` | 2:58 |
-| `TR_website_grok.mp4` | 36,681,712 | `1b3c18e6f9b02bfaad5964721a6ce0af` | 3:54 |
-| `TR_website_qwen.mp4` | 36,166,587 | `d83d527734b03e70ea0d7696f2fb922c` | 3:59 |
+| `TR_website_chatgpt.mp4` | 73,243,830 | `6f6078b69e593ac31de87bed82242189` | 6:03 |
+| `TR_website_claude.mp4` | 73,482,948 | `754fb24bc7f95ba15152e451caf83614` | 4:47 |
+| `TR_website_perplexity.mp4` | 69,983,776 | `c311a1c009416d1d3c5fa922c23da0f1` | 4:38 |
+| `TR_website_deepseek.mp4` | 54,260,218 | `0389eb9a659f0bfec2316e241a103adf` | 4:46 |
+| `TR_website_gemini.mp4` | 51,905,131 | `a7e88d33abc630b7a8ba1b3202132e95` | 4:31 |
+| `TR_website_mistral.mp4` | 49,895,129 | `726c9d24221eecbcada214647df52a06` | 4:23 |
+| `TR_website_grok.mp4` | 60,890,010 | `dfc744e2ebfa3d82f66fc22b7bec8ba8` | 5:19 |
+| `TR_website_qwen.mp4` | 58,454,013 | `1b383dfd74bd0c9a7980abe046ec34c8` | 5:18 |
 
 `tools/locked_videos.json` holds the same figures for the release gate;
 `tools/release_gate.py` fails if any served ETag differs.

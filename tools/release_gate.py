@@ -17,11 +17,13 @@ import io
 import os
 import subprocess
 import sys
+import time
 import urllib.request
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOOT = r"C:/Users/break/demo-shoot/renders"
+SERVED_HOST = "https://video.totalrecalls.app"
 
 # Frozen video objects: the bucket carries an R2 bucket-lock rule
 # (website-videos-immutable, prefix TR_website_, indefinite). These ETags prove the
@@ -97,6 +99,49 @@ def ffprobe(path: str) -> dict:
     return d
 
 
+def probe_audio(path: str) -> str:
+    """Audio codec name if the media has an audio stream, else ''."""
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "a",
+         "-show_entries", "stream=codec_name", "-of", "default=nw=1:nk=1", path],
+        capture_output=True, text=True,
+    ).stdout.strip()
+    return out.splitlines()[0] if out else ""
+
+
+def check_served() -> None:
+    """Assert what the CDN serves matches tools/locked_videos.json.
+
+    The site embeds the narrated masters, so the served object must still carry an
+    audio stream at the recorded duration. A silent re-encode of the same length
+    would pass a size check alone, which is why duration and audio are asserted here.
+    """
+    if not LOCKED:
+        ok("served manifest present", False, LOCKED_PATH)
+        return
+    for prov, (_rel, key, _dur, _bytes) in RENDERS.items():
+        want = LOCKED.get(key) or {}
+        if not want:
+            ok(f"{prov}: served manifest entry", False, "missing from locked_videos.json")
+            continue
+        url = f"{SERVED_HOST}/{key}?gate={int(time.time())}"  # never read an edge cache
+        try:
+            req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                served = int(resp.headers.get("Content-Length", "0"))
+                etag = (resp.headers.get("ETag") or "").strip('"')
+        except Exception as e:
+            ok(f"{prov}: served reachable", False, type(e).__name__)
+            continue
+        ok(f"{prov}: served bytes", served == want.get("bytes"), f"{served} vs {want.get('bytes')}")
+        ok(f"{prov}: served etag", etag == want.get("etag"), f"{etag[:12]} vs {str(want.get('etag'))[:12]}")
+        info = ffprobe(url)
+        ok(f"{prov}: served duration",
+           abs(float(info.get("duration", 0) or 0) - float(want.get("duration", 0) or 0)) < 1.0,
+           f"{info.get('duration')} vs {want.get('duration')}")
+        ok(f"{prov}: served has audio", bool(probe_audio(url)), probe_audio(url) or "none")
+
+
 def main() -> int:
     exe = os.path.join(ROOT, "dist", "TotalRecalls.exe")
     ok("exe exists", os.path.isfile(exe), f"{os.path.getsize(exe) if os.path.isfile(exe) else 0} B")
@@ -117,7 +162,7 @@ def main() -> int:
     else:
         ok("SSE zip present", False, SSE_ZIP)
 
-    for prov, (rel, key, want_dur, want_bytes) in RENDERS.items():
+    for prov, (rel, key, want_dur, _want_bytes) in RENDERS.items():
         path = os.path.join(SHOOT, rel)
         if not os.path.isfile(path):
             ok(f"{prov}: render present", False, path)
@@ -131,19 +176,8 @@ def main() -> int:
            f"{info.get('duration')} vs {want_dur}")
         head = open(path, "rb").read(4096)
         ok(f"{prov}: faststart", head.find(b"moov") >= 0 and (head.find(b"mdat") < 0 or head.find(b"moov") < head.find(b"mdat")))
-        try:
-            req = urllib.request.Request(
-                f"https://video.totalrecalls.app/{key}", method="HEAD",
-                headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                served = int(resp.headers.get("Content-Length", "0"))
-                etag = (resp.headers.get("ETag") or "").strip('"')
-            ok(f"{prov}: R2 bytes", served == want_bytes, f"{served} vs {want_bytes}")
-            want_etag = LOCKED.get(key, {}).get("etag")
-            if want_etag:
-                ok(f"{prov}: R2 etag unchanged", etag == want_etag, f"{etag[:12]} vs {want_etag[:12]}")
-        except Exception as e:
-            ok(f"{prov}: R2 reachable", False, f"{type(e).__name__}")
+
+    check_served()
 
     print()
     print("GATE PASSED" if not fails else f"GATE FAILED ({len(fails)}): " + ", ".join(fails))

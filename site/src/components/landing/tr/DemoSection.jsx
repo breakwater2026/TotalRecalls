@@ -29,7 +29,7 @@ export default function DemoSection() {
             <video
               ref={videoRef}
               className="aspect-video w-full rounded-lg border border-tr-slate/60 bg-black block"
-              src="https://demo-video.totalrecalls.app/TR_website_chatgpt.mp4"
+              src="https://demo-video.totalrecalls.app/TR_website_chatgpt.mp4?v=2"
               poster="/demo/poster_chatgpt.png"
               controls
               preload="metadata"

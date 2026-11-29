@@ -8,7 +8,7 @@ export const DEMOS = {
     key: "chatgpt", label: "ChatGPT", provider: "chatgpt",
     title: "Watch a ChatGPT chat become files on your PC.",
     duration: "6:03", bytes: "73.2 MB",
-    src: "https://demo-video.totalrecalls.app/TR_website_chatgpt.mp4",
+    src: "https://demo-video.totalrecalls.app/TR_website_chatgpt.mp4?v=2",
     poster: "/demo/poster_chatgpt.png",
     intro: "Recorded on the Free Tier followed by the Pro Tier, from the website app download to the display of the .MD and .JSON conversation outputs, plus the Smart Search Engine (SSE) add-on. 4x speed during the 106-conversation download stretch. Everything else is at original speed.",
     steps: [
@@ -36,7 +36,7 @@ export const DEMOS = {
     key: "gemini", label: "Gemini", provider: "gemini",
     title: "Watch a Gemini chat become files on your PC.",
     duration: "4:31", bytes: "51.9 MB",
-    src: "https://demo-video.totalrecalls.app/TR_website_gemini.mp4",
+    src: "https://demo-video.totalrecalls.app/TR_website_gemini.mp4?v=2",
     poster: "/demo/poster_gemini.png",
     intro: "Recorded on the Free Tier with an on-camera Pro activation so Gemini is selectable, followed by the Smart Search Engine (SSE) add-on demo. No speed changes — every second of the download is real time.",
     steps: [
@@ -62,7 +62,7 @@ export const DEMOS = {
     key: "mistral", label: "Mistral", provider: "mistral",
     title: "Watch a Mistral chat become files on your PC.",
     duration: "4:23", bytes: "49.9 MB",
-    src: "https://demo-video.totalrecalls.app/TR_website_mistral.mp4",
+    src: "https://demo-video.totalrecalls.app/TR_website_mistral.mp4?v=2",
     poster: "/demo/poster_mistral.png",
     intro: "Recorded on the Free Tier with an on-camera Pro activation so Mistral is selectable, followed by the Smart Search Engine (SSE) add-on demo. Real time throughout, dead waits removed.",
     steps: [
@@ -88,7 +88,7 @@ export const DEMOS = {
     key: "claude", label: "Claude", provider: "claude",
     title: "Watch a Claude chat become files on your PC.",
     duration: "4:47", bytes: "73.5 MB",
-    src: "https://demo-video.totalrecalls.app/TR_website_claude.mp4",
+    src: "https://demo-video.totalrecalls.app/TR_website_claude.mp4?v=2",
     poster: "/demo/poster_claude.png",
     intro: "Recorded on the Free Tier with an on-camera Pro activation, followed by the Smart Search Engine (SSE) add-on demo. The export stretch plays at 2x with a speed badge burned into the frame; everything else is real time.",
     steps: [
@@ -113,7 +113,7 @@ export const DEMOS = {
     key: "perplexity", label: "Perplexity", provider: "perplexity",
     title: "Watch a Perplexity chat become files on your PC.",
     duration: "4:38", bytes: "70.0 MB",
-    src: "https://demo-video.totalrecalls.app/TR_website_perplexity.mp4",
+    src: "https://demo-video.totalrecalls.app/TR_website_perplexity.mp4?v=2",
     poster: "/demo/poster_perplexity.png",
     intro: "Recorded on the Free Tier, followed by the Smart Search Engine (SSE) add-on demo. Real time throughout — no speed changes — with conversation titles masked on screen.",
     steps: [
@@ -138,7 +138,7 @@ export const DEMOS = {
     key: "deepseek", label: "DeepSeek", provider: "deepseek",
     title: "Watch a DeepSeek chat become files on your PC.",
     duration: "4:46", bytes: "54.3 MB",
-    src: "https://demo-video.totalrecalls.app/TR_website_deepseek.mp4",
+    src: "https://demo-video.totalrecalls.app/TR_website_deepseek.mp4?v=2",
     poster: "/demo/poster_deepseek.png",
     intro: "Recorded on the Pro Tier, followed by the Smart Search Engine (SSE) add-on demo. Real time throughout — no speed changes — with conversation titles masked on screen.",
     steps: [
@@ -161,7 +161,7 @@ export const DEMOS = {
     key: "grok", label: "Grok", provider: "grok",
     title: "Watch a Grok chat become files on your PC.",
     duration: "5:19", bytes: "60.9 MB",
-    src: "https://demo-video.totalrecalls.app/TR_website_grok.mp4",
+    src: "https://demo-video.totalrecalls.app/TR_website_grok.mp4?v=2",
     poster: "/demo/poster_grok.png",
     intro: "Recorded on the Free Tier with an on-camera Pro activation so Grok is selectable, followed by the Smart Search Engine (SSE) add-on demo. Real time throughout with conversation titles masked on screen.",
     steps: [
@@ -187,7 +187,7 @@ export const DEMOS = {
     key: "qwen", label: "Qwen Chat", provider: "qwen",
     title: "Watch a Qwen Chat become files on your PC.",
     duration: "5:18", bytes: "58.5 MB",
-    src: "https://demo-video.totalrecalls.app/TR_website_qwen.mp4",
+    src: "https://demo-video.totalrecalls.app/TR_website_qwen.mp4?v=2",
     poster: "/demo/poster_qwen.png",
     intro: "Recorded on the Free Tier followed by the Pro Tier, from the app download to the display of the .MD and .JSON outputs, plus the Smart Search Engine (SSE) add-on demo. Real time throughout with conversation titles masked on screen.",
     steps: [

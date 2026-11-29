@@ -11,6 +11,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "tools", "locked_videos.json")
@@ -34,18 +35,23 @@ def main() -> int:
     failed = 0
     for prov in PROVIDERS:
         key = f"TR_website_{prov}.mp4"
-        h = head(f"{HOST}/{key}")
+        h = head(f"{HOST}/{key}?probe={int(time.time())}")
         if h["_status"] != "200":
             print(f"FAIL {key}: HTTP {h['_status']}", file=sys.stderr)
             failed += 1
             continue
+        dur = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=nw=1:nk=1", f"{HOST}/{key}?probe={int(time.time())}"],
+            capture_output=True, text=True).stdout.strip()
         rows[key] = {
             "bytes": int(h.get("content-length", 0)),
             "etag": h.get("etag", "").strip('"'),
             "last_modified": h.get("last-modified", ""),
+            "duration": round(float(dur), 3) if dur else None,
             "status": h["_status"],
         }
-        print(f"{key:34} {rows[key]['bytes']:>10}  {rows[key]['etag']}")
+        print(f"{key:34} {rows[key]['bytes']:>10}  {rows[key]['etag']}  {rows[key]['duration']}s")
 
     if failed:
         print(f"\n{failed} object(s) unreachable — manifest not written", file=sys.stderr)
