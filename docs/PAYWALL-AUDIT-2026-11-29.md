@@ -172,3 +172,30 @@ Artifacts rebuilt with the change: SSE bundle (minified), the three guides
 (`38b50190a658f92d5d0762b9c8d70f48306775fbcfe7e2235d2cb3756fc6eca6`, 0.98 MB).
 The signed EXE/MSIX must be rebuilt before release, and the Worker must be
 deployed for the `n` claim to start appearing.
+
+---
+
+## Purging the credentials from history — run this **after** rotating
+
+Order matters. Rewriting history while the keys still work buys nothing: they are
+already public, and anyone who scraped them keeps them. Rotate first; then the purge
+removes the leftovers.
+
+```bash
+git bundle create ../TotalRecalls-pre-purge.bundle --all   # recoverable copy
+git clone --mirror https://github.com/breakwater2026/TotalRecalls.git ../tr-purge
+cd ../tr-purge
+git filter-repo --force --invert-paths \
+  --path "docs/AI Models Credentials.xlsx" \
+  --path "docs/archive/legacy-billing/FastSpring License Keys.lsx.xlsx" \
+  --path "docs/archive/legacy-billing/FastSpring.xlsx"
+git rev-list --objects --all | grep -iE "credentials|fastspring" || echo "clean"
+git push --force --all && git push --force --tags
+```
+
+Consequences to accept before the last line: every commit SHA changes, bookmarks to
+old SHAs die, and every other clone must be re-cloned rather than pulled. Pages
+rebuilds from the new tip; the tree is identical.
+
+This was **not** run: rotation is the control that matters and it needs the account
+holders. Once the keys are replaced, this is a five-minute job.
