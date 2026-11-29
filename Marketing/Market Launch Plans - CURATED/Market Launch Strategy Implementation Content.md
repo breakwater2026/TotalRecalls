@@ -67,7 +67,7 @@ https://totalrecalls.app/?utm_source={source}&utm_medium={medium}&utm_campaign=l
 
 *(Note: All 8 videos are encoded at `3440×1440 @ 30fps · CRF 10` with `Leo v2` narration + `0.1014` music bed and verified on `demo-video.totalrecalls.app`.)*
 
-#### Video 1: ChatGPT Walkthrough (`TR_website_chatgpt.mp4` · `6:03`)
+#### Video 1: ChatGPT Walkthrough (`TR_website_chatgpt_pro_sse.mp4` · `6:03`)
 - **Title:** `How to Save ChatGPT Conversations to Your PC as Markdown & JSON (TotalRecalls Walkthrough)`
 - **Thumbnail Spec (Template 2 — Product Proof):** Top-left chip: `GUIDE · CHATGPT` | Headline: `EVERY CHAT.` **`SAVED.`** | Bottom-left chip: `● SAVED LOCALLY` `C:\TotalRecalls\Library\chatgpt\`
 - **Description:**
@@ -107,7 +107,7 @@ https://totalrecalls.app/?utm_source={source}&utm_medium={medium}&utm_campaign=l
   > Developer here — ChatGPT is included in the Free Tier (5 conversations each across ChatGPT, Claude, and Perplexity, no account required), so you can test this on your own chats in a few minutes: https://totalrecalls.app/download/?utm_source=youtube&utm_medium=pinned_comment&utm_campaign=guide-chatgpt
   > Or install in one click from the Microsoft Store: https://apps.microsoft.com/detail/9PP1KKD5X2D6 — If you have questions (especially skeptical ones about how local sign-in or offline search works), ask below!
 
-#### Video 2: Claude Walkthrough (`TR_website_claude.mp4` · `4:47`)
+#### Video 2: Claude Walkthrough (`TR_website_claude_pro_sse.mp4` · `4:47`)
 - **Title:** `How to Save Claude Conversations to Your PC as Markdown & JSON Files (Windows 10/11)`
 - **Thumbnail Spec:** Chip: `GUIDE · CLAUDE` | Headline: `EVERY CHAT.` **`SAVED.`** | Evidence: `● SAVED LOCALLY` `C:\TotalRecalls\Library\claude\`
 - **Description:**
@@ -134,7 +134,7 @@ https://totalrecalls.app/?utm_source={source}&utm_medium={medium}&utm_campaign=l
   [Paste Standard ABOUT TOTALRECALLS Footer from Video 1]
   ```
 
-#### Video 3: Perplexity Walkthrough (`TR_website_perplexity.mp4` · `4:38`)
+#### Video 3: Perplexity Walkthrough (`TR_website_perplexity_pro_sse.mp4` · `4:38`)
 - **Title:** `How to Save Perplexity Threads (With Sources) as Local Markdown & JSON Files on Windows`
 - **Thumbnail Spec:** Chip: `GUIDE · PERPLEXITY` | Headline: `KEEP YOUR` **`RESEARCH.`** | Evidence: `● SAVED LOCALLY` `C:\TotalRecalls\Library\perplexity\`
 - **Description:**
@@ -161,7 +161,7 @@ https://totalrecalls.app/?utm_source={source}&utm_medium={medium}&utm_campaign=l
   [Paste Standard ABOUT TOTALRECALLS Footer from Video 1]
   ```
 
-#### Video 4: DeepSeek Walkthrough (`TR_website_deepseek.mp4` · `4:46`)
+#### Video 4: DeepSeek Walkthrough (`TR_website_deepseek_pro_sse.mp4` · `4:46`)
 - **Title:** `How to Back Up DeepSeek Chats as Local Markdown & JSON Files on Windows 10/11`
 - **Thumbnail Spec:** Chip: `GUIDE · DEEPSEEK` | Headline: `EVERY CHAT.` **`SAVED.`** | Evidence: `● SAVED LOCALLY` `C:\TotalRecalls\Library\deepseek\`
 - **Description:**
@@ -188,7 +188,7 @@ https://totalrecalls.app/?utm_source={source}&utm_medium={medium}&utm_campaign=l
   [Paste Standard ABOUT TOTALRECALLS Footer from Video 1]
   ```
 
-#### Video 5: Google Gemini Walkthrough (`TR_website_gemini.mp4` · `4:31`)
+#### Video 5: Google Gemini Walkthrough (`TR_website_gemini_pro_sse.mp4` · `4:31`)
 - **Title:** `How to Save Google Gemini Chats as Local Markdown & JSON Files (86 Chats in Real Time)`
 - **Thumbnail Spec:** Chip: `GUIDE · GEMINI` | Headline: `86 CHATS →` **`FILES.`** | Evidence: `● SAVED LOCALLY` `C:\TotalRecalls\Library\gemini\`
 - **Description:**
@@ -217,7 +217,7 @@ https://totalrecalls.app/?utm_source={source}&utm_medium={medium}&utm_campaign=l
   [Paste Standard ABOUT TOTALRECALLS Footer from Video 1]
   ```
 
-#### Video 6: Grok (xAI) Walkthrough (`TR_website_grok.mp4` · `5:19`)
+#### Video 6: Grok (xAI) Walkthrough (`TR_website_grok_pro_sse.mp4` · `5:19`)
 - **Title:** `How to Save Grok (xAI) Conversations to Your PC as Markdown & JSON Files`
 - **Thumbnail Spec:** Chip: `GUIDE · GROK` | Headline: `EVERY CHAT.` **`SAVED.`** | Evidence: `● SAVED LOCALLY` `C:\TotalRecalls\Library\grok\`
 - **Description:**
@@ -246,7 +246,7 @@ https://totalrecalls.app/?utm_source={source}&utm_medium={medium}&utm_campaign=l
   [Paste Standard ABOUT TOTALRECALLS Footer from Video 1]
   ```
 
-#### Video 7: Mistral (`Le Chat`) Walkthrough (`TR_website_mistral.mp4` · `4:23`)
+#### Video 7: Mistral (`Le Chat`) Walkthrough (`TR_website_mistral_pro_sse.mp4` · `4:23`)
 - **Title:** `How to Download Mistral (Le Chat) Conversations as Markdown & JSON on Windows`
 - **Thumbnail Spec:** Chip: `GUIDE · MISTRAL` | Headline: `EVERY CHAT.` **`SAVED.`** | Evidence: `● SAVED LOCALLY` `C:\TotalRecalls\Library\mistral\`
 - **Description:**
@@ -275,7 +275,7 @@ https://totalrecalls.app/?utm_source={source}&utm_medium={medium}&utm_campaign=l
   [Paste Standard ABOUT TOTALRECALLS Footer from Video 1]
   ```
 
-#### Video 8: Qwen Chat Walkthrough (`TR_website_qwen.mp4` · `5:18`)
+#### Video 8: Qwen Chat Walkthrough (`TR_website_qwen_pro_sse.mp4` · `5:18`)
 - **Title:** `How to Export Qwen Chat History to Local Markdown & JSON Files on Windows 10/11`
 - **Thumbnail Spec:** Chip: `GUIDE · QWEN` | Headline: `25 CHATS →` **`FILES.`** | Evidence: `● SAVED LOCALLY` `C:\TotalRecalls\Library\qwen\`
 - **Description:**

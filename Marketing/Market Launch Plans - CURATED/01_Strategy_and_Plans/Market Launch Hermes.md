@@ -143,7 +143,7 @@ Week 4	The Complete 8-Provider Ecosystem & Obsidian/Notion Stack	• Publish: Mi
 • Post 3: Looking Ahead (RAG Containers)
 5. Week 1 Execution Package (Strategy, Scripts & Copy)
 A. YouTube Uploads — Week 1
-Upload 1.1: Existing Asset — ChatGPT Hero Video (TR_website_chatgpt.mp4 · 6:03)
+Upload 1.1: Existing Asset — ChatGPT Hero Video (TR_website_chatgpt_pro_sse.mp4 · 6:03)
 YouTube Title: How to Download All Your ChatGPT Conversations as Markdown & JSON on Windows (TotalRecalls Walkthrough)
 Canva Thumbnail Spec (for your design):
 Visual: Split frame — ChatGPT dark sidebar on left → arrow pointing to C:\TotalRecalls\Library\chatgpt\ folder with .md and .json badges on right.
@@ -176,7 +176,7 @@ CHAPTERS:
 Pinned Comment:
 Try TotalRecalls free on your own ChatGPT, Claude, and Perplexity chats (up to 5 conversations per provider, no account required): https://totalrecalls.app/download/?utm_source=youtube&utm_medium=pinned_comment&utm_campaign=wk1_chatgpt — Unlock all 8 providers with Downloader Pro ($24 one-time launch price) or grab the Pro + Smart Search Engine bundle ($49 one-time launch price) at https://totalrecalls.app/#pricing
 
-Upload 1.2: Existing Asset — Claude Walkthrough (TR_website_claude.mp4 · 4:47)
+Upload 1.2: Existing Asset — Claude Walkthrough (TR_website_claude_pro_sse.mp4 · 4:47)
 YouTube Title: How to Export Your Claude Chat History to Local Markdown & JSON Files (Windows 10/11)
 YouTube Chapters: 0:00 Intro | 0:03 Start on website | 0:10 Microsoft Store install | 0:27 App launch | 0:43 Claude in Free Tier & Pro unlock | 1:01 Select Claude and connect locally | 1:15 Download at 2x | 2:55 Inspect .md and .json files | 3:18 Smart Search Engine (SSE) demo
 Upload 1.3: NEW Promotional Video Script — "Why Your AI Chat History Is Fragile (And How I Saved 8,135 Conversations Locally)" (Target Runtime: 2:15)
@@ -328,15 +328,15 @@ Wednesday (The Multi-Model Reality): Highlights how modern technical and analyti
 Thursday (Why Software Utilities Shouldn't Be Subscriptions): Contrasts SaaS rent-seeking with TotalRecalls' one-time purchase model: when software runs 100% on your own hardware with zero cloud hosting costs, you should own the tool permanently just like you own the files.
 6. Week 2 Execution Package (Research & Reasoning: Perplexity, DeepSeek & Gemini)
 A. YouTube Uploads — Week 2
-Upload 2.1: Existing Asset — Perplexity Walkthrough (TR_website_perplexity.mp4 · 4:38)
+Upload 2.1: Existing Asset — Perplexity Walkthrough (TR_website_perplexity_pro_sse.mp4 · 4:38)
 Title: How to Export Perplexity AI Threads to Local Markdown & JSON Files (With Citations Preserved)
 Chapters: 0:00 Intro | 0:03 Start on website | 0:10 Microsoft Store install | 0:27 App launch | 0:43 Perplexity in Free Tier | 1:02 Select Perplexity and connect | 1:20 Real-time download | 2:48 Inspect .md and .json files | 3:09 Smart Search Engine (SSE) walkthrough
 Landing Link: https://totalrecalls.app/see-it-work/perplexity/ & /guides/export-perplexity-conversations/
-Upload 2.2: Existing Asset — DeepSeek Walkthrough (TR_website_deepseek.mp4 · 4:46)
+Upload 2.2: Existing Asset — DeepSeek Walkthrough (TR_website_deepseek_pro_sse.mp4 · 4:46)
 Title: How to Download & Backup DeepSeek Chat History to Markdown on Windows 10/11
 Chapters: 0:00 Intro | 0:03 Start on website | 0:10 Microsoft Store install | 0:27 App launch | 0:43 Select DeepSeek | 1:00 Real-time download to disk | 2:56 Open Markdown & JSON files | 3:17 Smart Search Engine (SSE) demo
 Landing Link: https://totalrecalls.app/see-it-work/deepseek/ & /guides/deepseek/
-Upload 2.3: Existing Asset — Gemini Walkthrough (TR_website_gemini.mp4 · 4:31)
+Upload 2.3: Existing Asset — Gemini Walkthrough (TR_website_gemini_pro_sse.mp4 · 4:31)
 Title: How to Export Google Gemini Chats to Clean Markdown & JSON (86 Conversations in Real Time)
 Chapters: 0:00 Intro | 0:03 Start on website | 0:10 Microsoft Store install | 0:27 App launch | 0:46 App opens on Free Tier | 1:03 Activate Downloader Pro | 1:06 Select Gemini and connect (86 chats) | 1:22 Real-time download | 2:41 Inspect .md and .json files | 3:02 Smart Search Engine (SSE) demo
 Landing Link: https://totalrecalls.app/see-it-work/gemini/ & /compare/gemini/
@@ -387,7 +387,7 @@ Wednesday: The hidden cost of "DIY scripts" vs. a supported, Microsoft Store-cer
 Thursday: Case study clip: Exporting 86 Gemini chats in 80 seconds into a local corporate archive.
 7. Week 3 Execution Package (Smart Search Engine [SSE] & The Bundle Push)
 A. YouTube Uploads — Week 3
-Upload 3.1: Existing Asset — Grok Walkthrough (TR_website_grok.mp4 · 5:19)
+Upload 3.1: Existing Asset — Grok Walkthrough (TR_website_grok_pro_sse.mp4 · 5:19)
 Title: How to Export Grok (xAI) Conversations to Local Markdown & JSON on Windows
 Chapters: 0:00 Intro | 0:03 Start on website | 0:10 Microsoft Store install | 0:27 App launch | 0:43 App opens on Free Tier | 1:10 Activate Pro | 1:25 Select Grok and connect | 1:48 Real-time download | 3:28 Open Markdown & JSON files | 3:50 Smart Search Engine (SSE) walkthrough
 Upload 3.2: NEW Promotional Video Script — "Thousands of Chats in Folders Is Still a Pile: Inside the Smart Search Engine (SSE)" (Target Runtime: 3:00)
@@ -444,10 +444,10 @@ Wednesday: How hybrid search (meaning + exact error codes/clauses) saves enginee
 Thursday: Running local AI retrieval on standard corporate Windows laptops without a dedicated GPU or cloud data egress.
 8. Week 4 Execution Package (Complete 8-Provider Ecosystem & Obsidian/Notion Integration)
 A. YouTube Uploads — Week 4
-Upload 4.1: Existing Asset — Mistral Walkthrough (TR_website_mistral.mp4 · 4:23)
+Upload 4.1: Existing Asset — Mistral Walkthrough (TR_website_mistral_pro_sse.mp4 · 4:23)
 Title: How to Download Mistral (Le Chat) Conversations to Local Markdown & JSON on Windows
 Chapters: 0:00 Intro | 0:03 Start on website | 0:10 Microsoft Store install | 0:27 App launch | 0:47 App opens on Free Tier | 1:12 Activate Pro | 1:25 Select Mistral and connect | 1:47 Real-time download | 2:31 Open Markdown & JSON in Word | 2:54 Smart Search Engine (SSE) walkthrough
-Upload 4.2: Existing Asset — Qwen Chat Walkthrough (TR_website_qwen.mp4 · 5:18)
+Upload 4.2: Existing Asset — Qwen Chat Walkthrough (TR_website_qwen_pro_sse.mp4 · 5:18)
 Title: How to Export Qwen Chat History to Local Markdown & JSON Files (Windows 10/11)
 Chapters: 0:00 Intro | 0:03 Start on website | 0:10 Microsoft Store install | 0:27 App launch | 0:43 App opens on Free Tier | 1:26 Activate Pro | 1:57 Connected (25 chats found) | 2:02 Real-time download | 3:34 Inspect .md and .json files | 3:56 Smart Search Engine (SSE) walkthrough
 Upload 4.3: NEW Promotional Video Script — "How to Connect All 8 AI Assistants to Obsidian, Notion & Windows Explorer" (Target Runtime: 2:30)

@@ -1,6 +1,8 @@
 # TotalRecalls — Ready-to-Publish YouTube Upload Pack (All 8 Provider Walkthroughs)
 
-**Purpose:** Copy-paste upload metadata (Titles, Descriptions, Verified Chapter Timestamps, Tags, Thumbnail Specs, and Pinned Comments) for all 8 finished provider walkthrough videos (`3440x1440 @ 30fps · CRF 10`).
+**Purpose:** Copy-paste upload metadata. Each video exists in two cuts: the **narrated master** below is what you
+upload; the shorter **silent** cut is what the website autoplays. Durations and sizes quoted are the narrated masters.
+
 
 ---
 
@@ -27,7 +29,8 @@
 
 ## Video 1: ChatGPT Hero Walkthrough (`6:03` · `73.2 MB`)
 
-- **Source File / R2 URL:** `https://demo-video.totalrecalls.app/TR_website_chatgpt.mp4`
+- **YouTube master (upload this):** `Videos\TR-demo-shoot\TR_website_chatgpt_pro_sse.mp4` — `6:03` · `73.2 MB` · 3440×1440 @30 · CRF 10 · narrated
+- **Website embed (already live, silent):** `https://demo-video.totalrecalls.app/TR_website_chatgpt.mp4` — `4:37` · `49.5 MB`
 - **Companion Poster:** `site/public/demo/poster_chatgpt.png`
 - **Target Publish Slot:** Week 1, Video 1 (Playlist: *Official Product Walkthroughs*)
 - **Title:** `How to Export All Your ChatGPT Conversations to Local Markdown & JSON Files (Windows 10/11)`
@@ -76,7 +79,8 @@
 
 ## Video 2: Claude Walkthrough (`4:47` · `73.5 MB`)
 
-- **Source File / R2 URL:** `https://demo-video.totalrecalls.app/TR_website_claude.mp4`
+- **YouTube master (upload this):** `Videos\TR-demo-shoot\TR_website_claude_pro_sse.mp4` — `4:47` · `73.5 MB` · 3440×1440 @30 · CRF 10 · narrated
+- **Website embed (already live, silent):** `https://demo-video.totalrecalls.app/TR_website_claude.mp4` — `3:09` · `50.2 MB`
 - **Companion Poster:** `site/public/demo/poster_claude.png`
 - **Target Publish Slot:** Week 1, Video 2 (Playlist: *Official Product Walkthroughs*)
 - **Title:** `How to Download Your Claude Chat History as Local Markdown & JSON Files (Windows 10/11)`
@@ -123,7 +127,8 @@
 
 ## Video 3: Perplexity Walkthrough (`4:38` · `70.0 MB`)
 
-- **Source File / R2 URL:** `https://demo-video.totalrecalls.app/TR_website_perplexity.mp4`
+- **YouTube master (upload this):** `Videos\TR-demo-shoot\TR_website_perplexity_pro_sse.mp4` — `4:38` · `70.0 MB` · 3440×1440 @30 · CRF 10 · narrated
+- **Website embed (already live, silent):** `https://demo-video.totalrecalls.app/TR_website_perplexity.mp4` — `3:05` · `46.4 MB`
 - **Companion Poster:** `site/public/demo/poster_perplexity.png`
 - **Target Publish Slot:** Week 2, Video 1 (Playlist: *Official Product Walkthroughs*)
 - **Title:** `How to Export Perplexity AI Threads to Local Markdown & JSON Files on Windows`
@@ -170,7 +175,8 @@
 
 ## Video 4: DeepSeek Walkthrough (`4:46` · `54.3 MB`)
 
-- **Source File / R2 URL:** `https://demo-video.totalrecalls.app/TR_website_deepseek.mp4`
+- **YouTube master (upload this):** `Videos\TR-demo-shoot\TR_website_deepseek_pro_sse.mp4` — `4:46` · `54.3 MB` · 3440×1440 @30 · CRF 10 · narrated
+- **Website embed (already live, silent):** `https://demo-video.totalrecalls.app/TR_website_deepseek.mp4` — `2:40` · `29.2 MB`
 - **Companion Poster:** `site/public/demo/poster_deepseek.png`
 - **Target Publish Slot:** Week 2, Video 2 (Playlist: *Official Product Walkthroughs*)
 - **Title:** `How to Download DeepSeek Chat History to Local Markdown & JSON Files on Windows`
@@ -216,7 +222,8 @@
 
 ## Video 5: Google Gemini Walkthrough (`4:31` · `51.9 MB`)
 
-- **Source File / R2 URL:** `https://demo-video.totalrecalls.app/TR_website_gemini.mp4`
+- **YouTube master (upload this):** `Videos\TR-demo-shoot\TR_website_gemini_pro_sse.mp4` — `4:31` · `51.9 MB` · 3440×1440 @30 · CRF 10 · narrated
+- **Website embed (already live, silent):** `https://demo-video.totalrecalls.app/TR_website_gemini.mp4` — `2:58` · `30.7 MB`
 - **Companion Poster:** `site/public/demo/poster_gemini.png`
 - **Target Publish Slot:** Week 2, Video 3 (Playlist: *Official Product Walkthroughs*)
 - **Title:** `How to Export Google Gemini Chats to Clean Markdown & JSON (86 Chats in Real Time)`
@@ -264,7 +271,8 @@
 
 ## Video 6: Grok (xAI) Walkthrough (`5:19` · `60.9 MB`)
 
-- **Source File / R2 URL:** `https://demo-video.totalrecalls.app/TR_website_grok.mp4`
+- **YouTube master (upload this):** `Videos\TR-demo-shoot\TR_website_grok_pro_sse.mp4` — `5:19` · `60.9 MB` · 3440×1440 @30 · CRF 10 · narrated
+- **Website embed (already live, silent):** `https://demo-video.totalrecalls.app/TR_website_grok.mp4` — `3:54` · `36.7 MB`
 - **Companion Poster:** `site/public/demo/poster_grok.png`
 - **Target Publish Slot:** Week 3, Video 1 (Playlist: *Official Product Walkthroughs*)
 - **Title:** `How to Export Grok (xAI) Chat History to Local Markdown & JSON Files on Windows`
@@ -312,7 +320,8 @@
 
 ## Video 7: Mistral (Le Chat) Walkthrough (`4:23` · `49.9 MB`)
 
-- **Source File / R2 URL:** `https://demo-video.totalrecalls.app/TR_website_mistral.mp4`
+- **YouTube master (upload this):** `Videos\TR-demo-shoot\TR_website_mistral_pro_sse.mp4` — `4:23` · `49.9 MB` · 3440×1440 @30 · CRF 10 · narrated
+- **Website embed (already live, silent):** `https://demo-video.totalrecalls.app/TR_website_mistral.mp4` — `2:58` · `29.0 MB`
 - **Companion Poster:** `site/public/demo/poster_mistral.png`
 - **Target Publish Slot:** Week 4, Video 1 (Playlist: *Official Product Walkthroughs*)
 - **Title:** `How to Download Mistral (Le Chat) Conversations to Local Markdown & JSON on Windows`
@@ -360,7 +369,8 @@
 
 ## Video 8: Qwen Chat Walkthrough (`5:18` · `58.5 MB`)
 
-- **Source File / R2 URL:** `https://demo-video.totalrecalls.app/TR_website_qwen.mp4`
+- **YouTube master (upload this):** `Videos\TR-demo-shoot\TR_website_qwen_pro_sse.mp4` — `5:18` · `58.5 MB` · 3440×1440 @30 · CRF 10 · narrated
+- **Website embed (already live, silent):** `https://demo-video.totalrecalls.app/TR_website_qwen.mp4` — `3:59` · `36.2 MB`
 - **Companion Poster:** `site/public/demo/poster_qwen.png`
 - **Target Publish Slot:** Week 4, Video 2 (Playlist: *Official Product Walkthroughs*)
 - **Title:** `How to Export Qwen Chat History to Local Markdown & JSON Files (Windows 10/11)`
