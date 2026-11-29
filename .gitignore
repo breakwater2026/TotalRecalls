@@ -76,3 +76,9 @@ Marketing/**/Social Media Credentials.csv.xls
 
 # Locally parked files: kept on disk for reference, never committed.
 _local/
+
+# Credentials workbook: never commit (untracked 2026-11-29). Rotate the keys it holds.
+docs/AI Models Credentials.xlsx
+*.lsx.xlsx
+# Legacy billing exports: customer licence data, never commit.
+docs/archive/legacy-billing/*.xlsx

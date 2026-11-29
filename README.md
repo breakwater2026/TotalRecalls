@@ -13,7 +13,7 @@ TotalRecalls is a small Windows app that saves your ChatGPT, Claude, Perplexity,
 | Components | **Astro** (`.astro`) + **React islands** |
 | Styling | **TailwindCSS** (`src/styles/variables.css`, `src/styles/main.css`) |
 | Build | `npm run build` → static `site/dist/` |
-| Deploy | **Cloud Run** (port 8080, HTTP/2 OFF, bind `0.0.0.0:$PORT`) |
+| Deploy | **Cloudflare Pages** (`site/dist`; worker via `wrangler`) |
 | CI | **GitHub Actions** (`.github/workflows/ci.yml`) |
 
 ---
@@ -65,44 +65,41 @@ TotalRecalls/
 │           ├── compare/            # 8 compare pages
 │           └── previews/           # 6 preview pages
 └── docs/
-    ├── CLOUD_RUN.md
-    └── Vertex AI integration notes
+    ├── TR-UserGuides/          # md + pdf + docx per guide
+    ├── PAYWALL-HARDENING.md    # entitlement model
+    └── archive/                # handoffs, plans, retired deploy stack
 ```
 
 ---
 
 ## 🔌 Deployment
 
-### To Cloud Run (production)
-
-The live site is deployed via the existing `totalrecalls-web` Cloud Build trigger:
-
-- **Branch:** `website-v1` (V1 live)
-- **Service:** `totalrecalls-web`
-- **URL:** https://totalrecalls.app
-- **Port:** 8080
-- **HTTP/2:** OFF (`--no-use-http2`)
-- **Project:** `cs-poc-gw89wethbilefc1wrhgq7d7`
-- **Region:** `us-central1`
-
-### V2 Preview Deployment
-
-The V2 (Redesign) branch is deployable to a separate preview service:
+**Live target: Cloudflare Pages** for `totalrecalls.app` (config in `wrangler.toml`:
+`[assets] directory = "site/dist"`).
 
 ```bash
-gcloud run deploy totalrecalls-web-redesign \
-  --source=. \
-  --region=us-central1
+cd site
+npm ci
+npm run build          # astro build + gen-sitemap.mjs -> site/dist
+npx wrangler pages deploy site/dist
 ```
 
-Or via Cloud Build (one-off from Redesign branch):
+Git-connected deploys build with root directory `site/`, output `site/dist`.
+
+The licence worker (`paddle-fulfillment-worker/`) deploys separately:
 
 ```bash
-gcloud builds submit \
-  --config=cloudbuild.deploy.yaml \
-  --substitutions=_SERVICE=totalrecalls-web-redesign,_REGION=us-central1 \
-  https://github.com/breakwater2026/TotalRecalls#refs/heads/Redesign
+npx wrangler deploy --config paddle-fulfillment-worker/wrangler.toml
 ```
+
+### Legacy: Cloud Run
+
+The site used to ship as a container to Cloud Run (`totalrecalls-web`,
+`us-central1`, HTTP/2 off). That path is retired — the Dockerfile, both
+`cloudbuild*.yaml` files, `site/serve.py` and `deploy/` all live in
+`_archive/legacy-cloudrun-2026-11-29/` for reference. Do not resurrect them
+without checking that the Cloud Run service is still expected to exist; Pages
+serves production today.
 
 ---
 
