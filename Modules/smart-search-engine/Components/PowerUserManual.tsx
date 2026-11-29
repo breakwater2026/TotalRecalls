@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { ChatConversation, ChunkEmbedding, AIProvider } from '../types';
 import { AppTabType } from './Navbar';
+import { TEST_DEFINITIONS } from '../services/testRunner';
 
 interface PowerUserManualProps {
   conversations: ChatConversation[];
@@ -42,8 +43,8 @@ interface PowerUserManualProps {
 }
 
 export const PowerUserManual: React.FC<PowerUserManualProps> = ({
-  conversations,
-  chunks,
+  conversations = [],
+  chunks = [],
   onSelectTab,
   onNavigate,
   onOpenConversation,
@@ -176,7 +177,7 @@ export const PowerUserManual: React.FC<PowerUserManualProps> = ({
                 <h3 className="font-bold text-[var(--tr-text)] text-sm group-hover:text-[var(--tr-accent)] transition-colors">
                   SSE Code Integrity Test Suite
                 </h3>
-                <p className="text-xs text-[var(--tr-muted)]">12 component unit & regression invariant tests</p>
+                <p className="text-xs text-[var(--tr-muted)]">{TEST_DEFINITIONS.length} component unit & regression invariant tests</p>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-[var(--tr-accent)] group-hover:translate-x-1 transition-transform" />
@@ -218,7 +219,7 @@ export const PowerUserManual: React.FC<PowerUserManualProps> = ({
             {conversations.reduce((acc, c) => acc + c.totalTokens, 0).toLocaleString()}
           </div>
           <div className="mt-1 text-xs text-[var(--tr-muted)]">
-            <span>Across 5 AI providers</span>
+            <span>Across {Object.keys(providerStats).length} AI providers</span>
           </div>
         </div>
 
@@ -232,6 +233,32 @@ export const PowerUserManual: React.FC<PowerUserManualProps> = ({
             <span>Nothing uploaded</span>
           </div>
         </div>
+      </div>
+
+      {/* Licence & prerequisites — the essentials, with a link to the full manual */}
+      <div className="rounded-2xl border border-[var(--tr-accent)]/30 bg-[var(--tr-panel)] p-6 shadow-sm space-y-3">
+        <div className="flex items-center space-x-2">
+          <ShieldCheck className="w-4 h-4 text-[var(--tr-accent)]" />
+          <h3 className="font-bold text-[var(--tr-text)] text-sm">Licence, scope & offline behaviour</h3>
+        </div>
+        <ul className="text-xs text-[var(--tr-muted)] space-y-1.5 leading-relaxed">
+          <li>Smart Search Engine is a separate add-on and needs <strong className="text-[var(--tr-text)]">Downloader Pro</strong> plus its own <code className="text-[var(--tr-accent)]">SSE-XXXXXXXX-XXXX-XXXX</code> key. A <code>PRO-…</code> key is rejected with its own message.</li>
+          <li>One key covers <strong className="text-[var(--tr-text)]">three PCs</strong>. <strong className="text-[var(--tr-text)]">Deactivate (free slot)</strong> releases a machine; it also drops that copy to Demo mode.</li>
+          <li>Activation returns a token signed by the licence server that the app verifies locally, so a licence is a signed grant rather than a flag in local storage. An activated copy keeps working offline — the server is re-checked at most hourly, and only an explicit rejection revokes it.</li>
+          <li>Unlicensed, the app stays in <strong className="text-[var(--tr-text)]">Demo mode</strong>: five bundled sample chats are searchable, importing your own Library is gated.</li>
+          <li>
+            Full manual:{" "}
+            <a
+              href="./User Guides/Power User Guide (TotalRecalls SSE).pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[var(--tr-accent)] underline underline-offset-2"
+            >
+              the shipped PDF
+            </a>{" "}
+            — schema notes, retrieval internals, scrubbing rules and the support playbook.
+          </li>
+        </ul>
       </div>
 
       {/* Visual Analytics Grid */}

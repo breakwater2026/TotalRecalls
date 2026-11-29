@@ -457,7 +457,11 @@ export function App() {
         )}
 
         {activeTab === 'manual' && (
-          <PowerUserManual onSelectTab={(tab) => setActiveTab(tab)} />
+          <PowerUserManual
+            conversations={conversations}
+            chunks={chunks}
+            onSelectTab={(tab) => setActiveTab(tab)}
+          />
         )}
 
         {activeTab === 'demoScript' && (
