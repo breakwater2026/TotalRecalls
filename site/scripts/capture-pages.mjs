@@ -1,4 +1,4 @@
-// Capture one full-page PNG per site page (52) for the Lemon Squeezy review pack.
+// Capture one full-page PNG per site page (52) for the review pack.
 // Usage: node scripts/capture-pages.mjs  (dev server must be up on 127.0.0.1:4321)
 import { chromium } from "playwright-core";
 import fs from "node:fs";
