@@ -53,6 +53,20 @@ def identity() -> tuple[str, str]:
     version = node.get("Version") or "1.0.0.0"
     if not publisher:
         raise SystemExit("ERROR: Identity/@Publisher is empty")
+    # The window title and every exported conversation record print APP_VERSION,
+    # which lives in totalrecalls/__init__.py and does not read this manifest. Left
+    # unchecked the two drift apart silently and the Store shows "1.0.2" while the
+    # app titles itself "v1.0.0".
+    sys.path.insert(0, str(REPO))
+    from totalrecalls import APP_VERSION
+
+    want = ".".join(version.split(".")[:2])
+    have = ".".join(str(APP_VERSION).split(".")[:2])
+    if want != have:
+        raise SystemExit(
+            f"ERROR: manifest Version={version} but APP_VERSION={APP_VERSION} "
+            f"(totalrecalls/__init__.py). Bump both before building."
+        )
     return publisher, version
 
 
